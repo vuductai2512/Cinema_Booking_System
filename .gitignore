@@ -1,0 +1,25 @@
+# Dependencies and generated files
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets; commit templates only
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Editors and local uploads
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+*.sql.gz
+*.sqlite
+*.sqlite3

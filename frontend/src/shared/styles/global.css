@@ -1,0 +1,43 @@
+:root {
+  font-family: Arial, sans-serif;
+  color: #172b4d;
+  background: #f5f7fb;
+  line-height: 1.6;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  padding: 20px 6%;
+  background: #fff;
+  border-bottom: 1px solid #dce3ef;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+header a {
+  font-weight: 700;
+}
+main {
+  max-width: 1080px;
+  margin: 48px auto;
+  padding: 0 24px;
+}
+a {
+  color: #245db7;
+}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+.module-card {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  text-decoration: none;
+}

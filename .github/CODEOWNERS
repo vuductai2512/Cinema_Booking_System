@@ -1,0 +1,22 @@
+# Template: hiện chưa có ownership tự động vì chưa biết username các thành viên.
+# Thay @USERNAME_TV1/2/3 bằng username thật có quyền write rồi bỏ dấu #.
+# /frontend/src/modules/auth/ @USERNAME_TV1
+# /backend/src/modules/auth/ @USERNAME_TV1
+# /frontend/src/modules/discovery/ @USERNAME_TV1
+# /backend/src/modules/discovery/ @USERNAME_TV1
+# /frontend/src/shared/ @USERNAME_TV1
+# /frontend/src/modules/cinema/ @USERNAME_TV2
+# /backend/src/modules/cinema/ @USERNAME_TV2
+# /frontend/src/modules/reports/ @USERNAME_TV2
+# /backend/src/modules/reports/ @USERNAME_TV2
+# /frontend/src/modules/booking/ @USERNAME_TV3
+# /backend/src/modules/booking/ @USERNAME_TV3
+# /frontend/src/modules/payment-ticket/ @USERNAME_TV3
+# /backend/src/modules/payment-ticket/ @USERNAME_TV3
+# /frontend/src/app/ @USERNAME_TV2
+# /backend/src/app.js @USERNAME_TV2
+# /backend/src/shared/ @USERNAME_TV2
+# /database/ @USERNAME_TV2
+# /frontend/package*.json @USERNAME_TV2
+# /backend/package*.json @USERNAME_TV2
+# /.github/ @USERNAME_TV2
