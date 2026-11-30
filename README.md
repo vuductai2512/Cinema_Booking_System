@@ -4,7 +4,9 @@ Website quản lý rạp phim và đặt vé xem phim — bài tập cuối kỳ
 
 ## Trạng thái hiện tại
 
-Đây là bộ khung khởi tạo, chưa phải ứng dụng hoàn chỉnh. Frontend có 6 trang đánh dấu module; backend có health API và router rỗng đã nối sẵn. Chưa có xác thực, kết nối MySQL, nghiệp vụ đặt vé, thanh toán hay báo cáo thực tế. Mỗi thành viên triển khai trong thư mục đã chia.
+Đã triển khai giao diện trang chủ CINEMA tại / và danh sách phim tại /movies, theo phong cách nền tối với ánh sáng xanh–cam. Có chọn cơ sở/ngày/phim, tìm tên phim, chuyển tab đang/sắp chiếu, xem chi tiết và chọn suất trong hộp thoại. Dữ liệu phim, cơ sở và suất đang là dữ liệu mẫu phía frontend. Các module khác vẫn là bộ khung; chưa có xác thực, kết nối MySQL, giữ ghế, thanh toán hay báo cáo thực tế. Xem [hướng dẫn trang chủ](docs/modules/discovery.md).
+
+Trên Windows có thể chạy BAT_DAU_TRANG_CHU.cmd ở gốc dự án (cần Node.js 24/npm 11). Trang chủ không yêu cầu backend để xem bản demo.
 
 ## Công nghệ đã chốt cho bộ khung
 
