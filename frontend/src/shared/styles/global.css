@@ -1,11 +1,15 @@
 :root {
-  font-family: Arial, sans-serif;
+  --site-font: 'SVN-Gilroy', system-ui, sans-serif;
+  font-family: var(--site-font);
   color: #172b4d;
   background: #f5f7fb;
   line-height: 1.6;
 }
 * {
   box-sizing: border-box;
+}
+button, input, select, textarea {
+  font-family: inherit;
 }
 body {
   margin: 0;

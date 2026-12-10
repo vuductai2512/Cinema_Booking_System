@@ -4,7 +4,7 @@ Người phụ trách module: TV1. Đã có giao diện frontend; chưa nối AP
 
 ## Thiết kế
 
-Tham khảo hình người dùng cung cấp: nền đen tím, ánh sáng xanh điện và cam đào, tiêu đề serif lớn, nút tròn phát sáng, panel tối bo góc. Không dùng bản màu pastel trước đó cho lần triển khai này. CSS được giới hạn trong HomePage.module.css, không thay đổi style toàn cục của các module còn lại.
+Giao diện TaCine dùng nền tối với ánh sáng xanh và cam đào. Banner đầu trang tự chuyển giữa phim, combo bắp nước và ưu đãi. Bố cục của module nằm trong `HomePage.module.css`; font được nạp từ thư mục `frontend/public/fonts`.
 
 ## Chạy trên Windows
 
@@ -12,10 +12,10 @@ Chạy BAT_DAU_TRANG_CHU.cmd ở gốc, hoặc mở terminal trong frontend rồ
 
 ## Các chức năng đã làm
 
-- Trang chủ / và trang /movies tự chuyển tới phần danh sách phim.
+- Trang chủ `/` giới thiệu ba phim nổi bật và có nút xem tất cả phim đang chiếu. Trang `/movies` hiển thị danh mục đang chiếu; `/movies?status=soon` mở danh mục sắp chiếu.
 - Điều hướng đến lịch chiếu, danh sách phim và hệ thống rạp.
 - Chọn cơ sở Trung Tâm/Riverside, phim và ngày chiếu.
-- Tìm tên phim, trạng thái rỗng, chuyển giữa 4 phim đang chiếu và 2 phim sắp chiếu.
+- Tìm theo tên phim và chuyển giữa hai danh mục. Dữ liệu mẫu ngày 10/12/2026 có 6 phim đang chiếu và 4 phim sắp chiếu.
 - Hộp thoại chi tiết, đổi cơ sở/ngày, chọn suất và giá theo cơ sở.
 - Đổi cơ sở/ngày bỏ suất đã chọn. Không cho chọn suất đã bắt đầu, cập nhật thời gian mỗi 30 giây và kiểm tra lại khi bấm tiếp tục.
 - Hộp thoại dùng dialog native, hỗ trợ Escape, focus và ngăn cuộn trang phía sau.

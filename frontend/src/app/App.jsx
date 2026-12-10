@@ -18,7 +18,7 @@ function ModuleLayout({ children }) {
   return (
     <>
       <header>
-        <Link to="/">CINEMA</Link>
+        <Link to="/">TaCine</Link>
         <span>Bộ khung làm việc nhóm</span>
       </header>
       <main>{children}</main>
