@@ -1,22 +1,27 @@
-# Database và migration
+# Database MySQL
 
-TV2 điều phối schema. Bộ khung chưa có MySQL driver/ORM hoặc migration runner; không có lệnh migrate chạy được ở thời điểm khởi tạo. TV2 chọn công cụ, cấu hình và cập nhật hướng dẫn này trước khi chạy database chung.
+Database `cinema_local` dùng MySQL 8.0 và InnoDB. Mỗi thành viên dùng một database trên máy của mình.
 
-## Các bảng dự kiến
+## Cài dữ liệu mẫu
 
-users, session (theo thư viện auth), genres, movies, rooms, seats, showtimes, showtime_seats, bookings, booking_items, payments, tickets. Chi tiết nghiệp vụ xem docs/contracts/domain-rules.md và đặc tả module.
+Trong MySQL Workbench, kết nối bằng tài khoản MySQL có quyền tạo database và chạy các file theo thứ tự.
 
-## Quy ước file
+1. [Schema ban đầu](migrations/20261204000000_core_initial.sql) tạo database và 12 bảng.
+2. [Migration thông tin phim](migrations/20261210000000_movie_metadata.sql) thêm phân loại tuổi, đạo diễn, diễn viên, banner, trailer, nguồn thông tin và bảng liên kết phim với nhiều thể loại. Chạy migration này một lần trên mỗi database. Cột `movies.genre_id` vẫn là thể loại chính.
+3. [Dữ liệu mẫu](seeds/local_demo.sql) thêm 2 cơ sở, 4 phòng, 160 ghế và 10 phim thật tương ứng danh mục frontend ngày 10/12/2026. Seed tạo lịch mô phỏng cho 6 phim trong 5 ngày tính từ ngày chạy theo giờ Việt Nam, tối đa 100 suất với phòng trống. Bốn phim thuộc nhóm sắp chiếu trong bản danh mục chỉ có thông tin phim. Nguồn poster, banner và thông tin phim được ghi trong [danh sách nguồn](../frontend/public/images/SOURCES.md).
 
-- Migrations: YYYYMMDDHHmmss_module_description.sql, ví dụ 20261127090000_cinema_create_rooms.sql. Dùng timestamp UTC; trước merge kiểm tra không trùng tên.
-- Mỗi thay đổi schema tạo một file mới; không cùng sửa một schema.sql khổng lồ.
-- Không sửa migration đã merge hoặc đã áp dụng trên database dùng chung; tạo migration sửa tiếp.
-- TV1 viết migration auth; TV2 viết cinema; TV3 viết booking/payment. TV2 review thứ tự phụ thuộc trước merge.
-- Bảng/cột snake_case; đặt tên foreign key/index có nghĩa. Giá VND dùng số nguyên hoặc DECIMAL không phần lẻ, không FLOAT.
-- Mỗi máy một database local. Không dùng chung database dev để tự ý DROP/reset dữ liệu của nhau.
-- Seeds: tạo file riêng theo module; chạy theo thứ tự phụ thuộc, chỉ dùng dữ liệu giả. Không dùng migration để nạp dump toàn bộ máy cá nhân.
-- Không commit mật khẩu DB thật, file dump chứa dữ liệu thật hoặc upload runtime.
+Nếu đã dùng database cũ, chạy bước 2 rồi bước 3. Seed có thể chạy lại và giữ bản ghi đã có. Các mã phim cũ, suất chiếu và đơn vé vẫn tra cứu được.
 
-## Hướng dẫn cần bổ sung khi triển khai
+Có thể chạy bằng PowerShell tại thư mục gốc dự án. Thay `root` nếu dùng tài khoản khác. MySQL tự hỏi mật khẩu.
 
-Tên database, tạo user local, lệnh migrate/status/seed, thứ tự chạy, xử lý nâng schema đang có dữ liệu, cách rollback nếu công cụ hỗ trợ. Chạy migration sạch và nâng cấp từ commit trước trong PR schema.
+```powershell
+mysql --user=root --password --default-character-set=utf8mb4 --execute="source database/migrations/20261204000000_core_initial.sql"
+mysql --user=root --password --default-character-set=utf8mb4 --execute="source database/migrations/20261210000000_movie_metadata.sql"
+mysql --user=root --password --default-character-set=utf8mb4 --execute="source database/seeds/local_demo.sql"
+```
+
+Suất chiếu và thời gian giao dịch lưu theo UTC. Khi backend kết nối MySQL, đặt múi giờ kết nối thành `+00:00` và chuyển giờ khi hiển thị. Phòng được định danh bằng ID. Mã `P1` chỉ duy nhất trong từng cơ sở. Schema ràng buộc ghế thuộc đúng phòng và suất, một thanh toán thành công mỗi đơn và một vé mỗi đơn.
+
+Backend hiện chưa đọc database. Khi triển khai backend, dùng `cinema_local` cho `DB_NAME`. Module xác thực sẽ tạo tài khoản bằng mật khẩu đã băm và thêm nơi lưu session phù hợp thư viện. Giữ ghế, thu hồi lượt giữ hết hạn và kiểm tra lịch chồng lấn cần chạy trong transaction ở backend. Trước khi tạo một đơn chờ mới cho cùng khách và suất, chuyển đơn chờ đã hết hạn sang `EXPIRED`.
+
+Tạo migration mới khi đổi schema. Dùng tên `YYYYMMDDHHMMSS_module_description.sql` và giữ các migration đã chạy. Chỉ dùng seed này cho môi trường phát triển.
