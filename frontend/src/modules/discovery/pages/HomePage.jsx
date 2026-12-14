@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
-import { cinemas, movies, getDays, getShowtimes } from '../data/demo-cinema.js';
+import { cinemas, movies, getDays } from '../data/demo-cinema.js';
+import { useCinemaShowtimes, useMovieCatalogue } from '../data/mysql-discovery.js';
 import styles from './HomePage.module.css';
 
 const money = (value) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 const nowMovies = movies.filter((movie) => movie.status === 'now');
 const featuredMovieIds = ['bat-ca-ba-tay', 'me-min', 'wildwood'];
-const featuredMovies = nowMovies.filter((movie) => featuredMovieIds.includes(movie.id));
 
 const promotions = [
   {
@@ -176,7 +176,7 @@ function CinemaSelect({ label, value, onChange, children, icon }) {
 function Poster({ movie, compact = false }) {
   return (
     <div className={compact ? `${styles.poster} ${styles.compactPoster}` : styles.poster}>
-      <img src={movie.image} alt="" loading="lazy" />
+      {movie.image && <img src={movie.image} alt="" loading="lazy" />}
       <div className={styles.posterTop}>
         <b aria-label={`Phân loại ${movie.age}`}>{movie.age}</b>
       </div>
@@ -186,14 +186,9 @@ function Poster({ movie, compact = false }) {
 
 function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClose }) {
   const [selected, setSelected] = useState('');
-  const [, refreshTime] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => refreshTime((value) => value + 1), 30000);
-    return () => window.clearInterval(timer);
-  }, []);
   const navigate = useNavigate();
   const days = getDays();
-  const times = getShowtimes(movie.id, cinemaId, day);
+  const { times, loading, error, demo, retry } = useCinemaShowtimes(movie, cinemaId, day);
   const selectedTime = times.find((time) => time.id === selected && !time.expired);
   const cinema = cinemas.find((item) => item.id === cinemaId);
   return (
@@ -232,8 +227,8 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
             </div>
           </dl>
           <div className={styles.filmLinks}>
-            <a href={movie.trailerUrl} target="_blank" rel="noreferrer">Xem trailer</a>
-            <a href={movie.sourceUrl} target="_blank" rel="noreferrer">Nguồn thông tin phim</a>
+            {movie.trailerUrl && <a href={movie.trailerUrl} target="_blank" rel="noreferrer">Xem trailer</a>}
+            {movie.sourceUrl && <a href={movie.sourceUrl} target="_blank" rel="noreferrer">Nguồn thông tin phim</a>}
           </div>
           {movie.status === 'soon' ? (
             <div className={styles.comingSoon}>
@@ -274,7 +269,7 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
                   </button>
                 ))}
               </div>
-              <h3 className={styles.timeHeading}>Suất chiếu demo tại {cinema.name}</h3>
+              <h3 className={styles.timeHeading}>Suất chiếu {demo ? 'mẫu ' : ''}tại {cinema.name}</h3>
               <div className={styles.showtimes}>
                 {times.map((time) => (
                   <button
@@ -289,26 +284,24 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
                   </button>
                 ))}
               </div>
-              {times.every((time) => time.expired) && (
-                <p role="status" className={styles.noTimes}>
-                  Hôm nay đã hết suất. Bạn chọn ngày mai nhé.
-                </p>
+              {loading && <p role="status">Đang tải suất chiếu…</p>}
+              {error && <p role="alert" className={styles.noTimes}>{error}{' '}
+                <button type="button" className={styles.secondaryButton} onClick={retry}>Thử lại</button>
+              </p>}
+              {!loading && !error && times.every(time => time.expired) && (
+                <p role="status" className={styles.noTimes}>Không có suất còn mở vào ngày đã chọn.</p>
               )}
               <div className={styles.dialogCheckout}>
                 <div>
                   <span>{selectedTime ? `Ghế thường · ${selectedTime.room}` : 'Giá vé từ'}</span>
-                  <strong>{money(selectedTime?.price || times[0].price)}</strong>
+                  <strong>{times.length ? money(selectedTime?.price ?? times[0].price) : '—'}</strong>
                 </div>
                 <button
                   type="button"
                   className={styles.primaryButton}
                   disabled={!selectedTime}
                   onClick={() => {
-                    if (
-                      !getShowtimes(movie.id, cinemaId, day).some(
-                        (time) => time.id === selected && !time.expired,
-                      )
-                    ) {
+                    if (!selectedTime || (selectedTime.startTime && Date.parse(selectedTime.startTime) <= Date.now())) {
                       setSelected('');
                       return;
                     }
@@ -359,7 +352,10 @@ export default function HomePage() {
     rememberCinemaPreference(id);
     setCinemaPickerOpen(false);
   };
-  const [movieId, setMovieId] = useState(nowMovies[0].id);
+  const { catalogue, live } = useMovieCatalogue();
+  const bookableMovies = catalogue.filter(movie => movie.status === 'now');
+  const [selectedMovieCode, setMovieId] = useState(nowMovies[0].id);
+  const movieId = bookableMovies.find(movie => movie.id === selectedMovieCode)?.id ?? bookableMovies[0]?.id ?? '';
   const [day, setDay] = useState(getDays()[0].value);
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -375,8 +371,8 @@ export default function HomePage() {
   const showFeatured = !isCatalogue && !searchOpen;
   const query = search.trim().toLocaleLowerCase('vi');
   const shownMovies = showFeatured
-    ? featuredMovies
-    : movies.filter(
+    ? featuredMovieIds.map(id => bookableMovies.find(movie => movie.id === id)).filter(Boolean)
+    : catalogue.filter(
         (movie) =>
           movie.status === activeTab && movie.title.toLocaleLowerCase('vi').includes(query),
       );
@@ -401,13 +397,16 @@ export default function HomePage() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const openMovie = (movie) => {
-    setSelectedMovie(movie);
+    const currentFilm = catalogue.find(item => item.id === movie?.id);
+    if (currentFilm) setSelectedMovie(currentFilm);
     setMenuOpen(false);
+  };
+  const openPromotion = (offer) => {
+    setInfo({ title: offer.title, text: `${offer.detail} ${offer.terms}` });
   };
 
   return (
     <div className={styles.page}>
-      <div className={styles.ambientBackground} aria-hidden="true" />
       <div className={styles.topWorld}>
         <header className={styles.siteHeader}>
           <Link to="/" className={styles.logo} aria-label="TaCine Trang chủ">
@@ -510,11 +509,51 @@ export default function HomePage() {
         {!isCatalogue && (
           <HomeCampaigns
             onMovie={openMovie}
-            onPromotion={(offer) => setInfo({ title: offer.title, text: offer.detail + ' ' + offer.terms })}
+            onPromotion={openPromotion}
             suspended={Boolean(cinemaPickerOpen || selectedMovie || info)}
           />
         )}
         <div className={styles.content}>
+          <section className={styles.bookingSection} id="dat-ve" aria-label="Đặt vé nhanh">
+            <form
+              className={styles.bookingBar}
+              onSubmit={(event) => {
+                event.preventDefault();
+                openMovie(bookableMovies.find((movie) => movie.id === movieId));
+              }}
+            >
+              <div className={styles.bookingIntro}>
+                <Icon name="ticket" size={23} />
+                <strong>Đặt vé nhanh</strong>
+              </div>
+              <CinemaSelect label="Cơ sở" icon="location" value={cinemaId} onChange={setCinemaId}>
+                {cinemas.map((cinema) => (
+                  <option key={cinema.id} value={cinema.id}>
+                    {cinema.name}
+                  </option>
+                ))}
+              </CinemaSelect>
+              <CinemaSelect label="Bộ phim" icon="film" value={movieId} onChange={setMovieId}>
+                {bookableMovies.map((movie) => (
+                  <option key={movie.id} value={movie.id}>
+                    {movie.title}
+                  </option>
+                ))}
+              </CinemaSelect>
+              <CinemaSelect label="Ngày chiếu" icon="calendar" value={day} onChange={setDay}>
+                {days.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}, {item.short}
+                  </option>
+                ))}
+              </CinemaSelect>
+              <button type="submit" className={styles.quickBook} disabled={!movieId}>
+                <Icon name="search" size={18} />
+                Tìm suất chiếu
+              </button>
+            </form>
+          </section>
+
           <section className={showFeatured ? `${styles.moviesSection} ${styles.featuredMovies}` : styles.moviesSection} id="phim">
             <div className={styles.sectionTop}>
               <div>
@@ -628,142 +667,57 @@ export default function HomePage() {
             )}
             <p className={styles.collectionNote}>
               <span />
-              Danh sách phim cập nhật ngày 10/12/2026. Suất chiếu TaCine là lịch mô phỏng.
+              {live ? 'Lịch chiếu TaCine lấy từ hệ thống quản lý rạp.' : 'Danh sách phim mẫu cập nhật ngày 10/12/2026.'}
             </p>
           </section>
+        </div>
 
-          <section className={styles.bookingSection} id="dat-ve" aria-label="Đặt vé nhanh">
-            <form
-              className={styles.bookingBar}
-              onSubmit={(event) => {
-                event.preventDefault();
-                openMovie(movies.find((movie) => movie.id === movieId));
-              }}
-            >
-              <div className={styles.bookingIntro}>
-                <Icon name="ticket" size={23} />
-                <div>
-                  <strong>
-                    Một cuộc hẹn
-                    <br />
-                    với điện ảnh.
-                  </strong>
-                  <span>Chọn suất chiếu của bạn</span>
-                </div>
+        {!isCatalogue && (
+          <section className={styles.offersSection} id="uu-dai" aria-labelledby="offer-heading">
+            <div className={styles.content}>
+              <div className={styles.sectionTop}>
+                <h2 id="offer-heading">Combo và ưu đãi</h2>
               </div>
-              <CinemaSelect label="Cơ sở" icon="location" value={cinemaId} onChange={setCinemaId}>
-                {cinemas.map((cinema) => (
-                  <option key={cinema.id} value={cinema.id}>
-                    {cinema.name}
-                  </option>
+              <div className={styles.offerGrid}>
+                {promotions.map((offer) => (
+                  <article className={styles.offerCard} key={offer.id}>
+                    {offer.image ? (
+                      <img src={offer.image} alt="" loading="lazy" />
+                    ) : (
+                      <div className={styles.offerTicket} aria-hidden="true">
+                        <Icon name="ticket" size={30} />
+                        <strong>{offer.accent}</strong>
+                      </div>
+                    )}
+                    <div className={styles.offerDetails}>
+                      <h3>{offer.title}</h3>
+                      <p>{offer.detail}</p>
+                      <button
+                        type="button"
+                        aria-label={`Xem chi tiết ${offer.title}`}
+                        onClick={() => openPromotion(offer)}
+                      >
+                        Xem chi tiết
+                        <Icon name="right" size={16} />
+                      </button>
+                    </div>
+                  </article>
                 ))}
-              </CinemaSelect>
-              <CinemaSelect label="Bộ phim" icon="film" value={movieId} onChange={setMovieId}>
-                {nowMovies.map((movie) => (
-                  <option key={movie.id} value={movie.id}>
-                    {movie.title}
-                  </option>
-                ))}
-              </CinemaSelect>
-              <CinemaSelect label="Ngày chiếu" icon="calendar" value={day} onChange={setDay}>
-                {days.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}, {item.short}
-                  </option>
-                ))}
-              </CinemaSelect>
-              <button type="submit" className={styles.quickBook}>
-                <Icon name="search" size={18} />
-                Tìm suất chiếu
-              </button>
-            </form>
-          </section>
-
-          <section className={styles.experience} id="trai-nghiem">
-            <div className={styles.experienceVisual}>
-              <img
-                src="/images/space.jpg"
-                alt="Ánh sáng Trái Đất nhìn từ không gian"
-                loading="lazy"
-              />
-              <div className={styles.screenFrame}>
-                <span>RỜI KHỎI THẾ GIỚI QUEN THUỘC</span>
-                <strong>
-                  Để cảm xúc
-                  <br />
-                  <em>dẫn lối.</em>
-                </strong>
-                <span className={styles.screenCaption}>TaCine · THE BIG SCREEN EXPERIENCE</span>
-              </div>
-              <div className={styles.experienceBadge}>
-                <Icon name="sparkle" size={18} />
-                Một chỗ ngồi.
-                <br />
-                Vô vàn thế giới.
               </div>
             </div>
-            <div className={styles.experienceCopy}>
-              <span className={styles.eyebrow}>ĐIỆN ẢNH LÀ MỘT TRẢI NGHIỆM</span>
-              <h2>
-                Không chỉ
-                <br />
-                là một <em>bộ phim.</em>
-              </h2>
-              <p>
-                Là khoảnh khắc đèn tắt. Là khi cả khán phòng cùng nín thở. Là câu chuyện bạn vẫn mang
-                theo, ngay cả khi bộ phim đã kết thúc.
-              </p>
-              <div className={styles.experienceFeatures}>
-                <div>
-                  <Icon name="sound" />
-                  <span>Đắm chìm trong từng âm thanh</span>
-                </div>
-                <div>
-                  <Icon name="seat" />
-                  <span>Chọn ghế thường hoặc VIP</span>
-                </div>
-                <div>
-                  <Icon name="ticket" />
-                  <span>Đặt vé gọn gàng, lưu giữ cuộc hẹn</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() => scrollTo('dat-ve')}
-              >
-                Tìm suất chiếu của bạn
-              </button>
-            </div>
           </section>
+        )}
 
+        <div className={styles.content}>
           <section className={styles.cinemasSection} id="he-thong-rap">
             <div className={styles.sectionTop}>
-              <div>
-                <span className={styles.eyebrow}>ĐIỂM HẸN ĐIỆN ẢNH</span>
-                <h2>
-                  Gần bạn hơn, <em>cảm xúc trọn hơn.</em>
-                </h2>
-              </div>
-              <p>
-                Chọn một nơi quen.
-                <br />
-                Khám phá một câu chuyện mới.
-              </p>
+              <h2>Hệ thống rạp</h2>
             </div>
             <div className={styles.cinemaGrid}>
-              {cinemas.map((cinema, index) => (
-                <article
-                  className={`${styles.cinemaCard} ${index ? styles.cinemaCardCoral : ''}`}
-                  key={cinema.id}
-                >
+              {cinemas.map((cinema) => (
+                <article className={styles.cinemaCard} key={cinema.id}>
                   <div className={styles.cinemaArt} aria-hidden="true">
-                    <div className={styles.cinemaScreen} />
-                    <div className={styles.cinemaSeats}>
-                      {Array.from({ length: 12 }, (_, i) => (
-                        <i key={i} />
-                      ))}
-                    </div>
+                    <Icon name="film" size={40} />
                   </div>
                   <div className={styles.cinemaDetails}>
                     <span>
@@ -788,18 +742,6 @@ export default function HomePage() {
                 </article>
               ))}
             </div>
-          </section>
-
-          <section className={styles.lastCall}>
-            <Icon name="sparkle" size={24} />
-            <span>HÔM NAY, BẠN MUỐN ĐI ĐÂU?</span>
-            <h2>
-              Đến một <em>thế giới khác.</em>
-            </h2>
-            <button type="button" className={styles.primaryButton} onClick={() => scrollTo('dat-ve')}>
-              <Icon name="ticket" size={18} />
-              Hẹn một suất phim
-            </button>
           </section>
         </div>
       </main>
