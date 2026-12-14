@@ -8,6 +8,14 @@
 4. Chạy `npm run dev` trong hai thư mục. Dùng cùng hostname ở frontend và API, ví dụ `127.0.0.1`. Mở [quản lý rạp](http://127.0.0.1:5173/staff/cinema) và [thống kê](http://127.0.0.1:5173/staff/reports).
 5. Nếu seed đã cũ, chạy lại để tạo lịch tương lai. Tab **Suất chiếu** ghi ID, cơ sở, phòng, giờ và số ghế của từng suất để TV3 thử luồng đặt vé.
 
+## Kiểm thử tự động
+
+Trong thư mục `backend`, dùng một tiến trình với biến môi trường `DB_HOST=127.0.0.1`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` và tùy chọn khóa hoặc CA như trên. Chạy `npm run test:tv2`. Lệnh đọc biến môi trường của tiến trình, không tự nạp `.env` của ứng dụng. Nếu đã chuẩn bị `.env.test` riêng cho kiểm thử, có thể dùng `node --env-file=.env.test scripts/test-tv2.js`.
+
+Dùng MySQL 8 cục bộ dành cho kiểm thử. Tài khoản kiểm thử cần quyền tạo, sửa bảng, đọc ghi và xóa schema thử nghiệm. Chương trình tạo schema `tacine_test_<mã ngẫu nhiên>`, chạy migration, seed hai lần, kiểm tra API và dọn đúng schema vừa tạo. Giữ nguyên quyền giới hạn cho tài khoản chạy ứng dụng.
+
+Xem [kịch bản M3 và truy vấn lấy ID cho TV3](cinema.md) và [kịch bản đối chiếu M6](reports.md).
+
 ## M3 · Sơ đồ và quy tắc
 
 ```mermaid
@@ -16,7 +24,15 @@ erDiagram
     ROOMS ||--o{ SEATS : defines
     ROOMS ||--o{ SHOWTIMES : schedules
     GENRES ||--o{ MOVIES : classifies
+    MOVIES ||--o{ MOVIE_GENRES : tagged
+    GENRES ||--o{ MOVIE_GENRES : categorizes
     MOVIES ||--o{ SHOWTIMES : plays
+    USERS o|--o{ SHOWTIMES : creates
+    USERS ||--o{ BOOKINGS : places
+    BOOKINGS o|--o{ SHOWTIME_SEATS : reserves
+    BOOKINGS ||--o{ PAYMENTS : attempts
+    BOOKINGS ||--o| TICKETS : issues
+    USERS o|--o{ TICKETS : checks_in
     SHOWTIMES ||--o{ SHOWTIME_SEATS : snapshots
     SEATS ||--o{ SHOWTIME_SEATS : maps
     SHOWTIMES ||--o{ BOOKINGS : accepts
