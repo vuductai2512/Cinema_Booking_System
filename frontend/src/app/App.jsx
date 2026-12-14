@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import authRoutes from '../modules/auth/routes.jsx';
 import discoveryRoutes from '../modules/discovery/routes.jsx';
 import cinemaRoutes from '../modules/cinema/routes.jsx';
@@ -15,11 +15,12 @@ const moduleRoutes = [
   ...reportsRoutes,
 ];
 function ModuleLayout({ children }) {
+  const isStaff = useLocation().pathname.startsWith('/staff/');
   return (
     <>
       <header>
         <Link to="/">TaCine</Link>
-        <span>Bộ khung làm việc nhóm</span>
+        <span>{isStaff ? 'Không gian nhân viên' : 'TaCine'}</span>
       </header>
       <main>{children}</main>
     </>

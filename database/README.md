@@ -22,6 +22,6 @@ mysql --user=root --password --default-character-set=utf8mb4 --execute="source d
 
 Suất chiếu và thời gian giao dịch lưu theo UTC. Khi backend kết nối MySQL, đặt múi giờ kết nối thành `+00:00` và chuyển giờ khi hiển thị. Phòng được định danh bằng ID. Mã `P1` chỉ duy nhất trong từng cơ sở. Schema ràng buộc ghế thuộc đúng phòng và suất, một thanh toán thành công mỗi đơn và một vé mỗi đơn.
 
-Backend hiện chưa đọc database. Khi triển khai backend, dùng `cinema_local` cho `DB_NAME`. Module xác thực sẽ tạo tài khoản bằng mật khẩu đã băm và thêm nơi lưu session phù hợp thư viện. Giữ ghế, thu hồi lượt giữ hết hạn và kiểm tra lịch chồng lấn cần chạy trong transaction ở backend. Trước khi tạo một đơn chờ mới cho cùng khách và suất, chuyển đơn chờ đã hết hạn sang `EXPIRED`.
+Backend dùng `cinema_local` cho `DB_NAME`. Cấu hình `DB_HOST`, `DB_PORT`, `DB_USER` và `DB_PASSWORD` trong `backend/.env`. Module xác thực sẽ tạo tài khoản bằng mật khẩu đã băm và thêm nơi lưu session phù hợp thư viện. Giữ ghế, thu hồi lượt giữ hết hạn và kiểm tra lịch chồng lấn cần chạy trong transaction ở backend. Trước khi tạo một đơn chờ mới cho cùng khách và suất, chuyển đơn chờ đã hết hạn sang `EXPIRED`.
 
 Tạo migration mới khi đổi schema. Dùng tên `YYYYMMDDHHMMSS_module_description.sql` và giữ các migration đã chạy. Chỉ dùng seed này cho môi trường phát triển.
