@@ -18,8 +18,8 @@ function Editor({ title, initial, path, fields, onSaved, onCancel, transform = b
     const body = Object.fromEntries(new FormData(event.currentTarget));
     setStatus({ busy: true, error: '' });
     try {
-      await staffWrite(initial.id ? path + '/' + initial.id : path, initial.id ? 'PATCH' : 'POST', transform(body));
-      onSaved();
+      const result = await staffWrite(initial.id ? path + '/' + initial.id : path, initial.id ? 'PATCH' : 'POST', transform(body));
+      onSaved(result.data);
     } catch (error) {
       setStatus({ busy: false, error: error.message });
     }
@@ -134,7 +134,7 @@ function Showtimes() {
   const showtimes = useStaffData('/staff/showtimes?' + new URLSearchParams(query));
   const [editing, setEditing] = useState({});
   const [version, setVersion] = useState(0);
-  const [created, setCreated] = useState(false);
+  const [created, setCreated] = useState(null);
   const movieRows = movies.data ?? empty;
   const roomRows = rooms.data ?? empty;
   const fields = initial => <>
@@ -160,8 +160,8 @@ function Showtimes() {
         {movies.data && rooms.data && <Editor key={(editing.id ?? 'new') + ':' + version} title={editing.id ? 'Sửa suất chiếu' : 'Tạo suất chiếu'}
           initial={editing} path="/staff/showtimes" fields={fields} transform={body => ({
             ...body, standardPrice: Number(body.standardPrice), vipPrice: Number(body.vipPrice), startTime: fromVnInput(body.startTime),
-          })} onCancel={() => setEditing({})} onSaved={() => {
-            setEditing({}); setVersion(value => value + 1); setCreated(true); showtimes.reload();
+          })} onCancel={() => setEditing({})} onSaved={show => {
+            setEditing({}); setVersion(value => value + 1); setCreated(show); showtimes.reload();
           }} />}
       </div>
       <div className={styles.panel}>
@@ -171,7 +171,7 @@ function Showtimes() {
           <label>Phim<select name="movieId" value={query.movieId} onChange={change}><option value="">Tất cả</option><OptionList rows={movieRows} format={movie => movie.title} /></select></label>
           <label>Phòng<select name="roomId" value={query.roomId} onChange={change}><option value="">Tất cả</option><OptionList rows={roomRows} format={room => room.cinemaName + ' · ' + room.code} /></select></label>
         </div>
-        {created && <p className={styles.success} role="status">Đã lưu suất và cập nhật danh sách ghế.</p>}
+        {created && <p className={styles.success} role="status">Đã lưu suất #{created.id} · {created.movieTitle} · {formatTime(created.startTime)} · {created.capacity} ghế.</p>}
         <RequestStatus loading={showtimes.loading} error={showtimes.error} />
         {showtimes.data && <DataTable columns={['Suất chiếu', 'Khung giờ', 'Giá thường / VIP', 'Thao tác']} rows={showtimes.data} renderRow={show => <>
           <td><strong>{show.movieTitle}</strong><br />{show.cinemaName} · {show.roomCode}<br />ID {show.id} · {show.capacity} ghế</td>

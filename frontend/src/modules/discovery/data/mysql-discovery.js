@@ -22,6 +22,7 @@ export function useMovieCatalogue() {
             releaseDate: row.releaseDate, director: row.directors ?? 'Chưa cập nhật',
             cast: row.castNames ?? 'Chưa cập nhật', image: row.posterUrl,
             banner: row.bannerUrl, description: row.description,
+            hasFutureShowtimes: Boolean(Number(row.hasFutureShowtimes)),
             status: row.releaseDate > today || (fixture?.status === 'soon' && !Number(row.hasFutureShowtimes)) ? 'soon' : 'now', trailerUrl: row.trailerUrl, sourceUrl: row.sourceUrl,
           };
         }));
@@ -39,7 +40,7 @@ export function useCinemaShowtimes(movie, cinemaId, day) {
   const [result, setResult] = useState(null);
   const [request, setRequest] = useState(null);
   useEffect(() => {
-    if (movie.status === 'soon') return;
+    if (movie.status === 'soon' && !movie.hasFutureShowtimes) return;
     const controller = new AbortController();
     const refresh = () => apiRequest(path, { signal: controller.signal }).then(
       ({ data }) => { if (!controller.signal.aborted) setResult({ path, data }); },
@@ -52,7 +53,7 @@ export function useCinemaShowtimes(movie, cinemaId, day) {
     refresh();
     const timer = window.setInterval(refresh, 30000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [path, movie.databaseId, movie.status, request]);
+  }, [path, movie.databaseId, movie.status, movie.hasFutureShowtimes, request]);
   const current = result?.path === path ? result : null;
   const times = current?.offline ? getShowtimes(movie.id, cinemaId, day) :
     (current?.data ?? []).map(show => ({

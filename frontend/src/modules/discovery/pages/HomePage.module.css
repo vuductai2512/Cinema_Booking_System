@@ -792,6 +792,21 @@
 .dialogContent .selectField {
   margin: 0 0 20px;
 }
+.moreDates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -8px 0 16px;
+  color: var(--muted);
+}
+.moreDates input {
+  padding: 7px 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
 .dateTabs {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

@@ -230,11 +230,11 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
             {movie.trailerUrl && <a href={movie.trailerUrl} target="_blank" rel="noreferrer">Xem trailer</a>}
             {movie.sourceUrl && <a href={movie.sourceUrl} target="_blank" rel="noreferrer">Nguồn thông tin phim</a>}
           </div>
-          {movie.status === 'soon' ? (
+          {movie.status === 'soon' && !movie.hasFutureShowtimes ? (
             <div className={styles.comingSoon}>
               <Icon name="calendar" />
               <h3>Phim sắp khởi chiếu</h3>
-              <p>TaCine chưa có suất chiếu demo cho phim này.</p>
+              <p>TaCine chưa có lịch chiếu cho phim này.</p>
             </div>
           ) : (
             <>
@@ -269,6 +269,17 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
                   </button>
                 ))}
               </div>
+              {movie.databaseId && (
+                <label className={styles.moreDates}>
+                  Chọn ngày khác
+                  <input type="date" min={days[0].value} max="2099-12-31" value={day}
+                    onChange={event => {
+                      if (!event.target.value || !event.target.validity.valid) return;
+                      onDayChange(event.target.value);
+                      setSelected('');
+                    }} />
+                </label>
+              )}
               <h3 className={styles.timeHeading}>Suất chiếu {demo ? 'mẫu ' : ''}tại {cinema.name}</h3>
               <div className={styles.showtimes}>
                 {times.map((time) => (
@@ -353,7 +364,7 @@ export default function HomePage() {
     setCinemaPickerOpen(false);
   };
   const { catalogue, live } = useMovieCatalogue();
-  const bookableMovies = catalogue.filter(movie => movie.status === 'now');
+  const bookableMovies = catalogue.filter(movie => movie.status === 'now' || movie.hasFutureShowtimes);
   const [selectedMovieCode, setMovieId] = useState(nowMovies[0].id);
   const movieId = bookableMovies.find(movie => movie.id === selectedMovieCode)?.id ?? bookableMovies[0]?.id ?? '';
   const [day, setDay] = useState(getDays()[0].value);
@@ -398,7 +409,10 @@ export default function HomePage() {
   };
   const openMovie = (movie) => {
     const currentFilm = catalogue.find(item => item.id === movie?.id);
-    if (currentFilm) setSelectedMovie(currentFilm);
+    if (currentFilm) {
+      if (currentFilm.hasFutureShowtimes && day < currentFilm.releaseDate) setDay(currentFilm.releaseDate);
+      setSelectedMovie(currentFilm);
+    }
     setMenuOpen(false);
   };
   const openPromotion = (offer) => {
@@ -541,6 +555,7 @@ export default function HomePage() {
                 ))}
               </CinemaSelect>
               <CinemaSelect label="Ngày chiếu" icon="calendar" value={day} onChange={setDay}>
+                {!days.some(item => item.value === day) && <option value={day}>{day.split('-').reverse().join('/')}</option>}
                 {days.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}, {item.short}
@@ -635,7 +650,7 @@ export default function HomePage() {
                       onClick={() => openMovie(movie)}
                     >
                       <Icon name={movie.status === 'soon' ? 'calendar' : 'ticket'} size={17} />
-                      {movie.status === 'soon' ? 'Xem thông tin' : 'Đặt vé'}
+                      {movie.status === 'soon' && !movie.hasFutureShowtimes ? 'Xem thông tin' : 'Đặt vé'}
                     </button>
                   </div>
                 </article>

@@ -52,6 +52,7 @@ function ReportWorkspace() {
   const movies = useStaffData('/staff/movies');
   const reportRequest = useStaffData('/staff/reports/summary?' + new URLSearchParams(submitted));
   const report = reportRequest.data;
+  const changed = Object.keys(filters).some(key => filters[key] !== submitted[key]);
   const change = event => setFilters(value => ({ ...value, [event.target.name]: event.target.value }));
   return <>
     <form className={styles.filter} onSubmit={event => { event.preventDefault(); setSubmitted({ ...filters }); reportRequest.reload(); }}>
@@ -66,8 +67,9 @@ function ReportWorkspace() {
         {movies.data?.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
       </select></label>
       <button type="submit" className={styles.primary}>Xem thống kê</button>
-      <button type="button" className={styles.secondary} disabled={!report?.showtimes.length} onClick={() => downloadCsv(report)}>Xuất CSV</button>
+      <button type="button" className={styles.secondary} disabled={changed || !report?.showtimes.length} onClick={() => downloadCsv(report)}>Xuất CSV</button>
     </form>
+    {changed && <p className={styles.muted} role="status">Bộ lọc đã thay đổi. Bấm “Xem thống kê” để cập nhật bảng, biểu đồ và CSV.</p>}
     <RequestStatus loading={reportRequest.loading} error={reportRequest.error || options.error || movies.error} />
     {report && <>
       <div className={reportStyles.metrics}>

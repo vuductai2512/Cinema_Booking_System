@@ -39,11 +39,16 @@ export function saveMovie(body = {}, movieId) {
       throw missing('Thể loại không tồn tại.');
     }
     if (movieId) {
-      const current = await one(connection, 'SELECT genre_id, duration_minutes FROM movies WHERE id = ? FOR UPDATE', [movieId]);
+      const current = await one(connection, 'SELECT genre_id, duration_minutes, release_date FROM movies WHERE id = ? FOR UPDATE', [movieId]);
       if (!current) throw missing('Phim không tồn tại.');
       if (duration !== current.duration_minutes &&
           await one(connection, 'SELECT id FROM showtimes WHERE movie_id = ? LIMIT 1', [movieId])) {
         throw conflict('MOVIE_HAS_SHOWTIMES', 'Phim đã có suất chiếu. Hãy giữ nguyên thời lượng.');
+      }
+      if (releaseDate > current.release_date && await one(connection,
+        'SELECT id FROM showtimes WHERE movie_id = ? AND start_time < ? LIMIT 1',
+        [movieId, new Date(releaseDate + 'T00:00:00+07:00')])) {
+        throw conflict('MOVIE_RELEASE_TOO_LATE', 'Ngày khởi chiếu không được sau ngày đã xếp suất cho phim.');
       }
       await connection.execute(
         'UPDATE movies SET code=?, title=?, genre_id=?, duration_minutes=?, release_date=?, description=?, poster_url=? WHERE id=?',
@@ -120,6 +125,7 @@ function validateSeats(seats) {
   }
   const codes = new Set();
   const positions = new Set();
+  const labels = new Set();
   return seats.map(seat => {
     const code = textField(seat?.seatCode, 'Mã ghế', 12).toUpperCase();
     const row = textField(seat?.rowLabel, 'Hàng ghế', 6).toUpperCase();
@@ -132,6 +138,9 @@ function validateSeats(seats) {
     }
     const position = positionRow + ':' + positionColumn;
     if (codes.has(code) || positions.has(position)) throw invalid('Mã hoặc vị trí ghế bị trùng.');
+    const label = row + ':' + number;
+    if (labels.has(label)) throw invalid('Số ghế bị trùng trong cùng một hàng.');
+    labels.add(label);
     codes.add(code);
     positions.add(position);
     return [code, row, number, type, positionRow, positionColumn];

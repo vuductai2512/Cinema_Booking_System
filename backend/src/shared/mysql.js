@@ -24,13 +24,18 @@ export function db() {
     queueLimit: 32,
     connectTimeout: 4000,
   });
+  // mysql2 timezone handles JS dates, while MySQL session time controls CURRENT_TIMESTAMP.
+  pool.on('connection', connection => {
+    connection.query("SET time_zone = '+00:00'", error => {
+      if (error) connection.destroy();
+    });
+  });
   return pool;
 }
 
 export async function transaction(operation) {
   const connection = await db().getConnection();
   try {
-    await connection.query("SET time_zone = '+00:00'");
     await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await connection.beginTransaction();
     const result = await operation(connection);
