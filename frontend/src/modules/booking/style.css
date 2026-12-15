@@ -1,0 +1,118 @@
+.tc {
+  background: #090a12;
+  color: #faf9ff;
+  padding: clamp(14px, 4vw, 56px);
+  font: 16px/1.55 system-ui;
+  overflow-wrap: anywhere;
+  min-height: 75vh;
+}
+.tc .tc {
+  min-height: auto;
+  padding: 0;
+}
+.tc a,
+.tc small {
+  color: #ffc2a7;
+  display: block;
+  margin: 12px 0;
+}
+.tc .entry,
+.tc section {
+  background: #151622;
+  border: 1px solid #ffffff1a;
+  border-radius: 18px;
+  padding: 22px;
+  margin: 16px 0;
+  min-width: 0;
+  overflow: auto;
+}
+.tc .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 20px;
+}
+.tc .screen {
+  margin: 30px auto;
+  text-align: center;
+  letter-spacing: 0.3em;
+  border-top: 4px solid #ffc2a7;
+  border-radius: 50%;
+  padding: 16px;
+  box-shadow: 0 -12px 24px -10px #ffb69899;
+}
+.tc button,
+.tc input {
+  background: #ffc2a7;
+  color: #241719;
+  border: none;
+  padding: 12px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin: 6px;
+  font-weight: 650;
+}
+.tc button:disabled {
+  cursor: not-allowed;
+}
+.tc button:disabled:not(.grid button) {
+  opacity: 0.5;
+}
+.tc .grid {
+  display: grid;
+  width: max-content;
+  margin: auto;
+  gap: 6px;
+}
+.tc .grid button {
+  height: 39px;
+  min-width: 42px;
+  margin: 0;
+  padding: 5px;
+  border-radius: 10px 10px 4px 4px;
+  border-bottom: 4px solid #0004;
+}
+.tc .AVAILABLE {
+  background: #e0e3f0;
+}
+.tc .VIP {
+  background: #ffce61;
+}
+.tc .HELD {
+  background: #ef9065;
+}
+.tc .BOOKED {
+  background: #45445b;
+  color: #ddd;
+}
+.tc .MY_HELD {
+  background: #80baff;
+}
+.tc .picked,
+.tc button[aria-pressed='true'] {
+  background: #6be6be;
+}
+.tc .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+  font-size: 13px;
+}
+.tc i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+.tc [role='alert'] {
+  color: #ffb69f;
+}
+@media (max-width: 800px) {
+  .tc .layout {
+    display: block;
+  }
+  .tc section {
+    padding: 14px;
+  }
+}

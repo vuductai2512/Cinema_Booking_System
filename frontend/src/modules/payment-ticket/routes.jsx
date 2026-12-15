@@ -1,8 +1,7 @@
-import PaymentTicketPage from './pages/PaymentTicketPage.jsx';
+import { Checkout, History, Ticket } from './pages/PaymentTicketPage.jsx';
 export default [
-  {
-    path: '/payment',
-    element: <PaymentTicketPage />,
-    label: 'M5 — Thanh toán giả lập, vé và soát vé (TV3)',
-  },
+  { path: '/payment/:code', element: <Checkout /> },
+  { path: '/ticket/:code', element: <Ticket /> },
+  { path: '/my-tickets', element: <History /> },
+  { path: '/staff/check-in', element: <History staff /> },
 ];
