@@ -1,6 +1,6 @@
 import { frontendOrigins } from '../../../config/frontendOrigins.js';
 import pool from '../../../config/database.js';
-import { randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 
 export function check(ok, message, status = 409, code = 'CONFLICT') {
   if (!ok) throw Object.assign(new Error(message), { http: status, code });
@@ -170,7 +170,7 @@ export async function hold(user, body, k) {
       409,
       'SEAT_UNAVAILABLE',
     );
-    const code = 'BK-' + randomUUID();
+    const code = 'HN' + randomInt(100_000_000_000, 1_000_000_000_000);
     const result = await sql(
       db,
       `INSERT INTO bookings(booking_code,user_id,showtime_id,status,total_amount,expires_at,request_key)

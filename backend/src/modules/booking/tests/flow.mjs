@@ -31,20 +31,31 @@ export async function run(base, db) {
   await call(null, '/bookings', input, 'no-login', 401);
   await call(1, '/bookings', { showtimeId, seatIds: [seatIds[0], seatIds[0]] }, 'dup', 400);
   const b = await call(1, '/bookings', input, 'hold');
+  assert.match(b.bookingCode, /^HN[0-9]{12}$/);
   assert.equal(b.bookingCode, (await call(1, '/bookings', input, 'hold')).bookingCode);
   await call(1, '/bookings', { showtimeId, seatIds: [seatIds[0]] }, 'hold', 409);
   await call(2, '/bookings', input, 'other', 409);
   const order = '/me/bookings/' + b.bookingCode,
     pay = order + '/mock-payments';
   await call(2, order, undefined, 'other', 404);
-  await call(1, pay, { result: 'FAILED' });
+  await call(1, pay, { paymentMethod: 'UNKNOWN' }, 'bad-method', 400);
+  await call(1, pay, { result: 'FAILED', paymentMethod: 'CARD' });
   assert.equal((await call(1, order)).expiresAt, b.expiresAt);
   const [p, q] = await Promise.all(
-    ['pay1', 'pay2'].map((k) => call(1, pay, { result: 'SUCCESS' }, k)),
+    ['pay1', 'pay2'].map((k) => call(1, pay, { paymentMethod: 'MOMO' }, k)),
   );
   assert.ok(p.ticketCode && p.ticketCode === q.ticketCode);
+  assert.match(p.ticketCode, /^[0-9]{16}$/);
+  const [[saved]] = await db.query(
+    "SELECT request_key FROM payments WHERE status='SUCCESS' AND booking_id=?",
+    [b.id],
+  );
+  await call(1, pay, { paymentMethod: 'VNPAY' }, saved.request_key.toString(), 409);
   const t = '/tickets/' + p.ticketCode;
-  assert.equal((await call(1, '/me' + t)).seats.length, 2);
+  const ticket = await call(1, '/me' + t);
+  assert.equal(ticket.seats.length, 2);
+  assert.equal(ticket.paymentMethod, 'MOMO');
+  assert.equal(ticket.bookingCode, b.bookingCode);
   await call(2, '/me' + t, undefined, 'other', 404);
   await call(1, '/staff' + t, undefined, 'other', 403);
   await call(3, '/staff' + t + '/check-in', {});
@@ -69,5 +80,14 @@ export async function run(base, db) {
     409,
   );
   assert.equal((await call(null, path)).seats[2].status, 'AVAILABLE');
+  for (const [i, paymentMethod] of ['VNPAY', 'CARD'].entries()) {
+    const extra = await call(1, '/bookings', { showtimeId, seatIds: [seats[3 + i].seatId] });
+    const paid = await call(1, '/me/bookings/' + extra.bookingCode + '/mock-payments', {
+      paymentMethod,
+    });
+    const receipt = await call(1, '/me/tickets/' + paid.ticketCode);
+    assert.equal(receipt.paymentMethod, paymentMethod);
+    assert.equal(receipt.bookingCode, extra.bookingCode);
+  }
   console.log('PASS booking, contention, expiry, payment, authorization, tickets, check-in');
 }

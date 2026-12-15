@@ -30,6 +30,7 @@ try {
   for (const file of [
     'migrations/20261204000000_core_initial.sql',
     'migrations/20261210000000_movie_metadata.sql',
+    'migrations/20261215020000_payment_method.sql',
     'seeds/local_demo.sql',
   ]) {
     const script = fs

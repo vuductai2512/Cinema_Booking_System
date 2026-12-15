@@ -1,3 +1,5 @@
+import Receipt, { methods } from '../Receipt.jsx';
+import Steps from '../../booking/components/Steps.jsx';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useData, api, money, date } from '../../booking/api/client.js';
@@ -20,7 +22,10 @@ function Info({ b }) {
           {s.seatCode} · {money(s.price)}
         </p>
       ))}
-      <h2>Tổng cộng {money(b.totalAmount)}</h2>
+      <div className="line total">
+        <span>Tổng tiền</span>
+        <strong>{money(b.totalAmount)}</strong>
+      </div>
     </>
   );
 }
@@ -35,6 +40,7 @@ export function Checkout() {
   return <Order key={code} code={code} />;
 }
 function Order({ code }) {
+  const [method, choose] = useState('MOMO');
   const path = '/me/bookings/' + encodeURIComponent(code);
   const { data: b, at, error, reload } = useData(path);
   const [now, tick] = useState(Date.now()),
@@ -51,14 +57,15 @@ function Order({ code }) {
     0,
     Math.ceil((Date.parse(b.expiresAt) - Date.parse(b.serverNow) + at - Math.max(now, at)) / 1000),
   );
-  async function send(result) {
+  async function send(cancel = false) {
+    if (busy) return;
+    const action = cancel ? 'cancel' : method;
     lock(true);
-    if (ref.current?.result !== result) ref.current = { result, key: crypto.randomUUID() };
+    if (ref.current?.action !== action) ref.current = { action, key: crypto.randomUUID() };
     try {
-      const cancel = result === 'CANCEL';
       const r = await api(
         path + (cancel ? '/cancel' : '/mock-payments'),
-        cancel ? {} : { result },
+        cancel ? {} : { paymentMethod: method },
         ref.current.key,
       );
       ref.current = null;
@@ -73,24 +80,41 @@ function Order({ code }) {
     }
   }
   return (
-    <div className="tc">
-      <small>02 / 03 · THANH TOÁN GIẢ LẬP</small>
+    <div className="tc tcDetail">
+      <Steps current={1} />
+      <small>Mã hóa đơn · {b.bookingCode}</small>
       <section>
         <Info b={b} />
         {b.status === 'PENDING_PAYMENT' && left > 0 ? (
           <>
-            <h2>
+            <h2 className="clock">
               Còn {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
             </h2>
-            {Object.entries({
-              SUCCESS: 'Mô phỏng thành công',
-              FAILED: 'Mô phỏng thất bại',
-              CANCEL: 'Hủy giữ ghế',
-            }).map(([k, v]) => (
-              <button key={k} disabled={busy} onClick={() => send(k)}>
-                {v}
-              </button>
-            ))}
+            <fieldset className="payChoices" disabled={busy}>
+              <legend>Phương thức thanh toán</legend>
+              {Object.entries(methods).map(([id, name]) => (
+                <label key={id}>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value={id}
+                    checked={method === id}
+                    onChange={() => choose(id)}
+                  />
+                  <span>{name}</span>
+                  <b aria-hidden="true">
+                    {id === 'CARD' ? 'ATM' : id === 'MOMO' ? 'MoMo' : 'VNPAY'}
+                  </b>
+                </label>
+              ))}
+            </fieldset>
+            <p className="payHint">Thanh toán giả lập, không trừ tiền thật.</p>
+            <button className="payNow" disabled={busy} onClick={() => send()}>
+              {busy ? 'Đang xử lý…' : 'Thanh toán'}
+            </button>
+            <button className="releaseHold" disabled={busy} onClick={() => send(true)}>
+              Hủy giữ ghế
+            </button>
           </>
         ) : (
           <p>{b.status === 'PENDING_PAYMENT' ? 'Đã hết hạn' : labels[b.status]}</p>
@@ -121,13 +145,15 @@ export function Ticket({ staff = false, value }) {
     }
   }
   return (
-    <div className="tc">
+    <div className="tc tcDetail">
       <section>
         {b ? (
           <>
-            <small>VÉ ĐIỆN TỬ</small>
-            <h2>{b.ticketCode}</h2>
+            {!staff && <Steps current={2} />}
+            <small>Vé điện tử</small>
+
             <Info b={b} />
+            <Receipt ticket={b} />
             {b.checkedInAt ? (
               <p>Vé đã dùng lúc {date(b.checkedInAt)}</p>
             ) : staff ? (
@@ -156,7 +182,7 @@ export function History({ staff = false }) {
       : '/me/bookings',
   );
   return (
-    <div className="tc">
+    <div className="tc tcDetail">
       <h1>{staff ? 'Tra cứu và soát vé' : 'Đơn của tôi'}</h1>
       {staff && (
         <>

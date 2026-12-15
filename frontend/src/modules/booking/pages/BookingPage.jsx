@@ -1,3 +1,4 @@
+import Steps from '../components/Steps.jsx';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useData, date, money } from '../api/client.js';
@@ -7,7 +8,7 @@ export default function BookingPage() {
   const id = params.get('showtimeId') || '';
   return (
     <div className="tc">
-      <Link to="/my-tickets">Vé của tôi</Link>
+      <Steps current={0} />
       {/^\d+$/.test(id) ? <MapView key={id} id={id} /> : <Options id={id} />}
     </div>
   );
@@ -22,7 +23,7 @@ function Options({ id }) {
       <h1>Chọn suất chiếu</h1>
       <p>
         {match
-          ? 'Trang chủ đang dùng giờ minh họa. Chọn lại suất thực tế bên dưới.'
+          ? 'Chọn một suất còn mở bán để xem sơ đồ ghế.'
           : 'Hãy chọn phim và rạp từ trang chủ.'}
       </p>
       {error ||
@@ -47,6 +48,14 @@ function MapView({ id }) {
   const { showtime: s, seats } = data;
   const selected = seats.filter((x) => picked.includes(x.seatId) && x.status === 'AVAILABLE');
   const mine = seats.find((x) => x.bookingCode);
+  const items = mine ? seats.filter((x) => x.bookingCode === mine.bookingCode) : selected;
+  const prices = [...new Map(seats.map((x) => [x.seatType, x.price])).entries()];
+  const names = {
+    AVAILABLE: 'Còn trống',
+    HELD: 'Đang giữ',
+    MY_HELD: 'Bạn đang giữ',
+    BOOKED: 'Đã bán',
+  };
   async function submit() {
     const seatIds = selected.map((x) => String(x.seatId));
     const signature = seatIds.join();
@@ -66,37 +75,50 @@ function MapView({ id }) {
     minCol = Math.min(...seats.map((x) => x.colNo));
   return (
     <>
-      <small>01 / 03 · CHỌN GHẾ</small>
-      <h1>{s.movieTitle}</h1>
-      <p>
-        {s.cinemaName} · {s.cinemaAddress}
-      </p>
-      <h2>
-        {date(s.startTime)} · {s.roomName}
-      </h2>
+      <div className="tcTitle">
+        <div>
+          <h1>{s.movieTitle}</h1>
+          <p>
+            {s.cinemaName} · {s.cinemaAddress}
+          </p>
+        </div>
+        <Link to="/my-tickets">Vé của tôi →</Link>
+      </div>
       <div className="layout">
-        <section>
-          <div className="screen">MÀN HÌNH</div>
-          <div className="grid">
-            {seats.map((x) => {
-              const on = selected.includes(x);
-              return (
-                <button
-                  key={x.seatId}
-                  style={{ gridRow: x.rowNo - minRow + 1, gridColumn: x.colNo - minCol + 1 }}
-                  className={x.seatType + ' ' + x.status}
-                  disabled={busy || !!mine || x.status !== 'AVAILABLE'}
-                  title={x.seatType + ' · ' + money(x.price) + ' · ' + x.status}
-                  aria-pressed={on}
-                  onClick={() => {
-                    say('');
-                    set(on ? picked.filter((i) => i !== x.seatId) : [...picked, x.seatId]);
-                  }}
-                >
-                  {x.seatCode}
-                </button>
-              );
-            })}
+        <section className="hall">
+          <div className="line">
+            <h2>{s.roomName}</h2>
+            <strong>{date(s.startTime)}</strong>
+          </div>
+          <div className="screen">Màn hình</div>
+          <div className="seatScroll">
+            <div className="grid">
+              {seats.map((x) => {
+                const on = selected.includes(x);
+                return (
+                  <button
+                    key={x.seatId}
+                    style={{ gridRow: x.rowNo - minRow + 1, gridColumn: x.colNo - minCol + 1 }}
+                    className={x.seatType + ' ' + x.status}
+                    disabled={busy || !!mine || x.status !== 'AVAILABLE'}
+                    title={
+                      x.seatCode +
+                      ' · ' +
+                      money(x.price) +
+                      ' · ' +
+                      (on ? 'Đang chọn' : names[x.status])
+                    }
+                    aria-pressed={on}
+                    onClick={() => {
+                      say('');
+                      set(on ? picked.filter((i) => i !== x.seatId) : [...picked, x.seatId]);
+                    }}
+                  >
+                    {x.seatCode}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           {!seats.length && <p>Suất chưa có sơ đồ ghế.</p>}
           <div className="legend">
@@ -115,22 +137,42 @@ function MapView({ id }) {
             ))}
           </div>
         </section>
-        <section>
-          <h2>Đơn của bạn</h2>
-          {selected.map((x) => (
-            <p key={x.seatId}>
-              {x.seatCode} · {x.seatType} · {money(x.price)}
-            </p>
+        <section className="summary">
+          <h2>Thông tin đặt vé</h2>
+          {prices.map(([type, price]) => (
+            <div className="line" key={type}>
+              <span>Ghế {type === 'VIP' ? 'VIP' : 'thường'}</span>
+              <strong>{money(price)}</strong>
+            </div>
           ))}
-          <h2>{money(selected.reduce((a, x) => a + x.price, 0))}</h2>
+          <div className="seatList">
+            <strong>
+              {mine ? 'Ghế đang giữ' : 'Ghế đã chọn'} ({items.length})
+            </strong>
+            {items.length ? (
+              <div>
+                {items.map((x) => (
+                  <span key={x.seatId}>{x.seatCode}</span>
+                ))}
+              </div>
+            ) : (
+              <p>Chọn ghế trên sơ đồ để xem tổng tiền.</p>
+            )}
+          </div>
+          <div className="line total" aria-live="polite">
+            <span>Tổng tiền</span>
+            <strong>{money(items.reduce((a, x) => a + Number(x.price), 0))}</strong>
+          </div>
           {mine ? (
-            <Link to={'/payment/' + mine.bookingCode}>Tiếp tục thanh toán</Link>
+            <Link className="continue" to={'/payment/' + mine.bookingCode}>
+              Tiếp tục thanh toán
+            </Link>
           ) : (
             <button
               disabled={busy || !selected.length || picked.length !== selected.length}
               onClick={submit}
             >
-              Giữ ghế và tiếp tục
+              {busy ? 'Đang giữ ghế…' : 'Giữ ghế và tiếp tục'}
             </button>
           )}
           {picked.length !== selected.length && (
@@ -138,7 +180,8 @@ function MapView({ id }) {
               Ghế vừa thay đổi. Xác nhận lại lựa chọn
             </button>
           )}
-          <p role="alert">{notice}</p>
+          {notice && <p role="alert">{notice}</p>}
+          <p className="hint">Thời gian giữ ghế tối đa 5 phút, đến khi suất chiếu bắt đầu.</p>
         </section>
       </div>
     </>

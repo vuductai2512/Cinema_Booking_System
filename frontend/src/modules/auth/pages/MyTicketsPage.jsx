@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import Receipt from '../../payment-ticket/Receipt.jsx';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { apiRequest } from '../../../shared/api/client.js';
 import { fetchMyBookings, fetchMyTicketDetail } from '../api/authApi.js';
@@ -35,6 +36,8 @@ export default function MyTicketsPage() {
   const [error, setError] = useState('');
   const [apiPending, setApiPending] = useState(false);
 
+  const dialogRef = useRef(null);
+  const requestId = useRef(0);
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [ticketLoading, setTicketLoading] = useState(false);
   const [ticketError, setTicketError] = useState('');
@@ -88,15 +91,19 @@ export default function MyTicketsPage() {
 
   const handleOpenTicket = async (ticketCode) => {
     if (!ticketCode) return;
+    const id = ++requestId.current;
+    setSelectedTicket(null);
+    dialogRef.current.showModal();
+    dialogRef.current.scrollTop = 0;
     setTicketLoading(true);
     setTicketError('');
     try {
       const detail = await fetchMyTicketDetail(ticketCode);
-      setSelectedTicket(detail);
+      if (id === requestId.current) setSelectedTicket(detail);
     } catch (err) {
-      setTicketError(err.message || 'Không tải được chi tiết vé.');
+      if (id === requestId.current) setTicketError(err.message || 'Không tải được chi tiết vé.');
     } finally {
-      setTicketLoading(false);
+      if (id === requestId.current) setTicketLoading(false);
     }
   };
 
@@ -204,6 +211,7 @@ export default function MyTicketsPage() {
                   <button
                     type="button"
                     className={styles.secondaryBtn}
+                    aria-haspopup="dialog"
                     onClick={() => handleOpenTicket(ticketCode)}
                   >
                     Xem chi tiết vé
@@ -215,78 +223,77 @@ export default function MyTicketsPage() {
         })}
       </div>
 
-      {ticketLoading && <p role="status">Đang tải chi tiết vé...</p>}
-      {ticketError && (
-        <div role="alert" className={styles.alertError} style={{ marginTop: '16px' }}>
-          {ticketError}
-        </div>
-      )}
-
-      {selectedTicket && (
-        <div className={styles.ticketDetailBox}>
-          <div className={styles.toolbar} style={{ marginBottom: '8px' }}>
-            <div>
-              <span className={styles.eyebrow}>Chi tiết vé điện tử</span>
-              <h2 className={styles.title} style={{ fontSize: '1.3rem', marginBottom: 0 }}>
-                Mã vé: {selectedTicket.ticketCode ?? selectedTicket.ticket_code}
-              </h2>
-            </div>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={() => setSelectedTicket(null)}
-            >
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="ticket-title"
+        className={styles.ticketDialog}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div>
+          <div className={styles.ticketHeader}>
+            <h2 id="ticket-title">Chi tiết vé điện tử</h2>
+            <button type="button" className={styles.secondaryBtn} onClick={() => dialogRef.current.close()}>
               Đóng
             </button>
           </div>
-
-          <dl className={styles.detailGrid}>
-            <div>
-              <dt>Phim</dt>
-              <dd>{selectedTicket.movieTitle ?? selectedTicket.movie?.title ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Cơ sở & Phòng</dt>
-              <dd>
-                {selectedTicket.cinemaName ?? selectedTicket.cinema_name_snapshot ?? '—'} · Phòng{' '}
-                {selectedTicket.roomCode ?? selectedTicket.room_code_snapshot ?? '—'}
-              </dd>
-            </div>
-            <div>
-              <dt>Địa chỉ rạp</dt>
-              <dd>{selectedTicket.cinemaAddress ?? selectedTicket.cinema_address_snapshot ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Giờ chiếu</dt>
-              <dd>{formatVietnamDateTime(selectedTicket.startTime ?? selectedTicket.showtime?.startTime)}</dd>
-            </div>
-            <div>
-              <dt>Danh sách ghế</dt>
-              <dd>
-                {Array.isArray(selectedTicket.seats)
-                  ? selectedTicket.seats.map((s) => s.seatCode ?? s.seat_code_snapshot ?? s).join(', ')
-                  : selectedTicket.seatCodes?.join(', ') ?? '—'}
-              </dd>
-            </div>
-            <div>
-              <dt>Tổng tiền</dt>
-              <dd>{formatMoney(selectedTicket.totalAmount ?? selectedTicket.total_amount)}</dd>
-            </div>
-            <div>
-              <dt>Thanh toán lúc</dt>
-              <dd>{formatVietnamDateTime(selectedTicket.issuedAt ?? selectedTicket.issued_at)}</dd>
-            </div>
-            <div>
-              <dt>Trạng thái soát vé</dt>
-              <dd>
-                {selectedTicket.checkedInAt || selectedTicket.checked_in_at
-                  ? `Đã soát lúc ${formatVietnamDateTime(selectedTicket.checkedInAt ?? selectedTicket.checked_in_at)}`
-                  : 'Chưa soát vé'}
-              </dd>
-            </div>
-          </dl>
+          <div className={styles.ticketBody}>
+            {ticketLoading && <p role="status">Đang tải chi tiết vé...</p>}
+            {ticketError && <div role="alert" className={styles.alertError}>{ticketError}</div>}
+            {selectedTicket && (
+              <>
+                <dl className={styles.detailGrid}>
+                  <div>
+                    <dt>Phim</dt>
+                    <dd>{selectedTicket.movieTitle ?? selectedTicket.movie?.title ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Cơ sở & Phòng</dt>
+                    <dd>
+                      {selectedTicket.cinemaName ?? selectedTicket.cinema_name_snapshot ?? '—'} · Phòng{' '}
+                      {selectedTicket.roomCode ?? selectedTicket.room_code_snapshot ?? '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Địa chỉ rạp</dt>
+                    <dd>{selectedTicket.cinemaAddress ?? selectedTicket.cinema_address_snapshot ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Giờ chiếu</dt>
+                    <dd>{formatVietnamDateTime(selectedTicket.startTime ?? selectedTicket.showtime?.startTime)}</dd>
+                  </div>
+                  <div>
+                    <dt>Danh sách ghế</dt>
+                    <dd>
+                      {Array.isArray(selectedTicket.seats)
+                        ? selectedTicket.seats.map((s) => s.seatCode ?? s.seat_code_snapshot ?? s).join(', ')
+                        : selectedTicket.seatCodes?.join(', ') ?? '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Tổng tiền</dt>
+                    <dd>{formatMoney(selectedTicket.totalAmount ?? selectedTicket.total_amount)}</dd>
+                  </div>
+                  <div>
+                    <dt>Thanh toán lúc</dt>
+                    <dd>{formatVietnamDateTime(selectedTicket.issuedAt ?? selectedTicket.issued_at)}</dd>
+                  </div>
+                  <div>
+                    <dt>Trạng thái soát vé</dt>
+                    <dd>
+                      {selectedTicket.checkedInAt || selectedTicket.checked_in_at
+                        ? `Đã soát lúc ${formatVietnamDateTime(selectedTicket.checkedInAt ?? selectedTicket.checked_in_at)}`
+                        : 'Chưa soát vé'}
+                    </dd>
+                  </div>
+                </dl>
+                <Receipt ticket={selectedTicket} />
+              </>
+            )}
+          </div>
         </div>
-      )}
+      </dialog>
     </section>
   );
 }

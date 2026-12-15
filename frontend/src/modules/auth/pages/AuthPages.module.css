@@ -247,12 +247,49 @@
   color: #475569;
 }
 
-.ticketDetailBox {
-  margin-top: 20px;
-  border: 2px dashed #245db7;
-  border-radius: 14px;
-  padding: 22px;
-  background: #f8fbff;
+.ticketDialog {
+  width: min(620px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: #172b4d;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(23, 36, 65, 0.28);
+  overscroll-behavior: contain;
+}
+
+.ticketDialog::backdrop {
+  background: rgba(15, 25, 48, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+body:has(.ticketDialog[open]) {
+  overflow: hidden;
+}
+
+.ticketHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 5%;
+  background: white;
+  border-bottom: 1px solid #dfe5ef;
+}
+
+.ticketHeader h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.ticketBody {
+  padding: 6px 5% 22px;
+  overflow-wrap: anywhere;
 }
 
 .detailGrid {

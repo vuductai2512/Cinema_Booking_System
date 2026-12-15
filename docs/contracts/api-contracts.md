@@ -39,7 +39,7 @@ seatIds là ID ghế gốc seats.id. Server tìm showtime_seats theo showtimeId 
 
 ## Request thanh toán giả lập
 
-POST /me/bookings/:code/mock-payments, dùng Idempotency-Key cho từng lần thử. Body: { "result": "SUCCESS" } hoặc { "result": "FAILED" }. Đây là endpoint mô phỏng, không phải xác nhận từ cổng thanh toán thật. Server vẫn kiểm tra chủ đơn, thời hạn và ghế trong giao dịch; không tin amount từ client.
+POST /me/bookings/:code/mock-payments, dùng Idempotency-Key cho từng lần thử. Giao diện gửi `{"paymentMethod":"MOMO"}` với MOMO, VNPAY hoặc CARD. Mặc định mô phỏng thành công. API vẫn nhận `result` là SUCCESS hoặc FAILED để kiểm thử. Chạy migration 20261215020000_payment_method.sql một lần trên database mới. Hóa đơn mới có tiền tố HN và 12 chữ số. Mã vé mới có 16 chữ số, truyền dưới dạng chuỗi. Đây là endpoint mô phỏng, không phải xác nhận từ cổng thanh toán thật. Server vẫn kiểm tra chủ đơn, thời hạn và ghế trong giao dịch; không tin amount từ client.
 
 ## Cấu trúc chung
 

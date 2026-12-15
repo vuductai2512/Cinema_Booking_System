@@ -1,0 +1,108 @@
+.tc .payChoices {
+  margin: 24px 0 10px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.payChoices legend,
+.receiptBox h3 {
+  font-size: 19px;
+  font-weight: 800;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.payChoices label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #dfe5ef;
+  font-weight: 650;
+  margin: 8px 0;
+  cursor: pointer;
+}
+.payChoices label:has(:checked) {
+  background: #f0f5ff;
+  border-color: #2550ae;
+}
+.payChoices label:focus-within {
+  outline: 2px solid #2550ae;
+  outline-offset: 2px;
+}
+.tc .payChoices input {
+  margin: 0;
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: #2550ae;
+}
+.payChoices b {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: #2550ae;
+  margin-left: auto;
+}
+.payChoices input[value='MOMO'] ~ b {
+  color: #b9006a;
+}
+.tc .payHint {
+  font-size: 14px;
+}
+.tc .payNow,
+.tc .releaseHold {
+  width: 100%;
+  margin: 8px 0 0;
+}
+.tc .releaseHold {
+  color: #a52935;
+  background: transparent;
+  font-size: 14px;
+}
+.receiptBox {
+  margin: 24px 0 12px;
+  color: #192541;
+  border-top: 1px solid #dfe5ef;
+  padding-top: 22px;
+  overflow-wrap: anywhere;
+}
+.receiptBox > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.receiptBox span {
+  color: #515e75;
+}
+.receiptBox .receiptStub {
+  display: block;
+  text-align: center;
+  background: white;
+  border-top: 1px dashed #b7c3d8;
+  padding: 18px 0 0;
+  margin-top: 22px;
+  font-size: 14px;
+}
+.receiptBarcode {
+  width: 100%;
+  max-width: 390px;
+  margin: 10px auto;
+}
+.receiptBarcode svg {
+  display: block;
+  width: 100%;
+  height: clamp(56px, 10vw, 82px);
+}
+.receiptBarcode figcaption {
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+  color: #171717;
+}
+.receiptLegacy {
+  display: block;
+  margin: 8px 0;
+}
