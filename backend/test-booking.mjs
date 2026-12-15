@@ -52,7 +52,8 @@ try {
   });
   const app = express();
   app.use((req, res, next) => {
-    req.session = { userId: req.get('TestUser') };
+    const id = req.get('TestUser');
+    if (id) req.session = { user: { id }, csrfToken: 'fixture-csrf' };
     next();
   });
   app.use((await import('./src/app.js')).createApp());

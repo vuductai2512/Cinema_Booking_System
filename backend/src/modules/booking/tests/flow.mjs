@@ -5,7 +5,7 @@ export async function run(base, db) {
     const r = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
       headers: {
-        ...(user ? { TestUser: String(user) } : {}),
+        ...(user ? { TestUser: String(user), 'X-CSRF-Token': 'fixture-csrf' } : {}),
         'Content-Type': 'application/json',
         'X-Cinema-Request': '1',
         'Idempotency-Key': k,
@@ -16,6 +16,11 @@ export async function run(base, db) {
     assert.equal(r.status, status, path + ' ' + JSON.stringify(json.error));
     return json.data;
   }
+  const denied = await fetch(base + '/bookings', {
+    method: 'POST',
+    headers: { TestUser: '1', 'X-Cinema-Request': '1' },
+  });
+  assert.equal((await denied.json()).error.code, 'CSRF_INVALID');
   const [s] = await call(null, '/booking/options?movie=bat-ca-ba-tay&cinema=trung-tam');
   const showtimeId = s.showtimeId,
     path = '/showtimes/' + showtimeId + '/seats';

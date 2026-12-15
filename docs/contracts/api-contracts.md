@@ -1,13 +1,13 @@
 # Hợp đồng API v0.1 — chốt trước khi triển khai
 
-Các API dưới đây là thiết kế, chưa được implement trong bộ khung. Prefix /api; request/response JSON camelCase, thời gian ISO 8601 UTC (kèm Z), hiển thị Asia/Ho_Chi_Minh. Tiền VND là số nguyên, server xác định; ID JSON thống nhất dùng chuỗi.
+Các API quản trị, báo cáo và đọc lịch chiếu đã được triển khai. Xem [bàn giao Thành viên 2](../modules/tv2-cinema-reports.md). Prefix /api; request/response JSON camelCase, thời gian ISO 8601 UTC (kèm Z), hiển thị Asia/Ho_Chi_Minh. Tiền VND là số nguyên, server xác định; ID JSON thống nhất dùng chuỗi.
 
 ## Quyền sở hữu endpoint
 
 | Module         | Endpoint dự kiến                                                                                                                                                  |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| auth           | POST /auth/register, /auth/login, /auth/logout; GET /auth/me; PATCH /me; POST /me/change-password                                                                 |
-| discovery      | GET /genres, /movies, /movies/:id, /movies/:id/showtimes                                                                                                          |
+| auth           | POST /auth/register, /auth/login, /auth/logout; GET /auth/session, /auth/me; PATCH /me; POST /me/change-password                                                  |
+| discovery      | GET /genres, /cinemas, /cinemas/:id, /movies, /movies/:id, /movies/:id/showtimes, /discovery/showtimes/:id                                                        |
 | cinema         | GET/POST /staff/movies, /staff/rooms, /staff/showtimes; PATCH các tài nguyên /:id; PUT /staff/rooms/:id/seats                                                     |
 | booking        | GET /showtimes/:id/seats; POST /bookings; GET /me/bookings/:code; POST /me/bookings/:code/cancel                                                                  |
 | payment-ticket | POST /me/bookings/:code/mock-payments; GET /me/bookings; GET /me/tickets/:code; GET /staff/bookings; GET /staff/tickets/:code; POST /staff/tickets/:code/check-in |

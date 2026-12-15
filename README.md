@@ -4,13 +4,13 @@ Website quản lý rạp phim và đặt vé xem phim — bài tập cuối kỳ
 
 ## Trạng thái hiện tại
 
-Đã triển khai giao diện trang chủ CINEMA tại / và danh sách phim tại /movies, theo phong cách nền tối với ánh sáng xanh–cam. Có chọn cơ sở/ngày/phim, tìm tên phim, chuyển tab đang/sắp chiếu, xem chi tiết và chọn suất trong hộp thoại. Dữ liệu phim, cơ sở và suất đang là dữ liệu mẫu phía frontend. Các module khác vẫn là bộ khung; chưa có xác thực, kết nối MySQL, giữ ghế, thanh toán hay báo cáo thực tế. Xem [hướng dẫn trang chủ](docs/modules/discovery.md).
+TaCine có danh sách phim và lịch chiếu từ MySQL khi API hoạt động. Nhân viên quản lý phim, phòng, sơ đồ ghế, suất chiếu và xem thống kê. Xem [bàn giao Thành viên 2](docs/modules/tv2-cinema-reports.md). Xác thực khách và thanh toán đầu cuối thuộc M1, M4 và M5.
 
 Trên Windows có thể chạy BAT_DAU_TRANG_CHU.cmd ở gốc dự án (cần Node.js 24/npm 11). Trang chủ không yêu cầu backend để xem bản demo.
 
 ## Công nghệ đã chốt cho bộ khung
 
-- Node.js 24, npm 11; React + Vite; Express; dự kiến MySQL.
+- Node.js 24, npm 11; React + Vite; Express và MySQL 8.0.
 - JavaScript dùng ES modules; frontend dùng JSX và CSS Modules.
 - Backend/frontend có package.json và package-lock.json riêng; không dùng lockfile ở gốc.
 - Session phía máy chủ là phương án mặc định của bộ khung; TV1 bổ sung khi làm M1.

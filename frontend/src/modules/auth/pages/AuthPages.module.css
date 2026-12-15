@@ -1,0 +1,454 @@
+.authWrap {
+  max-width: 480px;
+  margin: 24px auto 48px;
+}
+
+.wideWrap {
+  max-width: 960px;
+  margin: 16px auto 56px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #dce3ef;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 10px 28px rgba(23, 43, 77, 0.06);
+}
+
+.card + .card {
+  margin-top: 24px;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #245db7;
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+  color: #172b4d;
+}
+
+.subtitle {
+  margin: 0 0 22px;
+  color: #52627d;
+  font-size: 0.95rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #172b4d;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #cbd5e6;
+  border-radius: 10px;
+  font-size: 0.96rem;
+  color: #172b4d;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: #245db7;
+  box-shadow: 0 0 0 3px rgba(36, 93, 183, 0.14);
+}
+
+.field input:disabled {
+  background: #f2f5fa;
+  color: #6b7a94;
+}
+
+.primaryBtn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #245db7;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.96rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: #1c4c99;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondaryBtn {
+  padding: 10px 16px;
+  border: 1px solid #cbd5e6;
+  border-radius: 10px;
+  background: #fff;
+  color: #172b4d;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.secondaryBtn:hover {
+  background: #f5f7fb;
+}
+
+.alertError {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+
+.alertSuccess {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+
+.alertInfo {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+
+.footerLink {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.93rem;
+  color: #52627d;
+}
+
+.footerLink a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.roleBadge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #e8f0fe;
+  color: #1c4c99;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.bookingList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bookingCard {
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bookingInfo h3 {
+  margin: 0 0 6px;
+  font-size: 1.08rem;
+  color: #172b4d;
+}
+
+.bookingMeta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #52627d;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.statusCONFIRMED {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.statusPENDING_PAYMENT {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.statusEXPIRED,
+.statusCANCELLED {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ticketDetailBox {
+  margin-top: 20px;
+  border: 2px dashed #245db7;
+  border-radius: 14px;
+  padding: 22px;
+  background: #f8fbff;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 14px 0 0;
+}
+
+.detailGrid dt {
+  font-size: 0.8rem;
+  color: #64748b;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.detailGrid dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: #172b4d;
+}
+
+.profileLayout {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .profileLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.badgeVerified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.badgeUnverified {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.phoneActionRow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.phoneActionRow input {
+  flex: 1 1 180px;
+  background: #f5f7fb;
+  color: #42526e;
+}
+
+.changePhoneBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #2550ae;
+  background: #eef4ff;
+  color: #2550ae;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.changePhoneBtn:hover {
+  background: #2550ae;
+  color: #ffffff;
+}
+
+.otpLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.otpSentBadge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #059669;
+  background: #ecfdf5;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.otpRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.otpRow input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.otpActionBtn {
+  flex-shrink: 0;
+  min-width: 112px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #2550ae;
+  background: #eef4ff;
+  color: #2550ae;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.otpActionBtn:hover:not(:disabled) {
+  background: #2550ae;
+  color: #ffffff;
+}
+
+.otpActionBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.otpHelpText {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.phoneModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(15, 25, 48, 0.56);
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.phoneModalCard {
+  position: relative;
+  width: min(440px, 100%);
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 24px 60px rgba(23, 36, 65, 0.28);
+}
+
+.phoneModalClose {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #dfe5ef;
+  background: #f6f8fc;
+  color: #192541;
+  cursor: pointer;
+}

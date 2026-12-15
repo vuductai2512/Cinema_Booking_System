@@ -1,3 +1,4 @@
+import { apiRequest } from '../../../shared/api/client.js';
 import { useState, useEffect } from 'react';
 export const money = (n) => Number(n).toLocaleString('vi-VN') + ' ₫';
 export const date = (d) =>
@@ -6,16 +7,9 @@ export const date = (d) =>
     dateStyle: 'short',
     timeStyle: 'short',
   });
-const base = new URL(import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api', window.location.origin);
-// Keep session cookies on the same loopback hostname as the Vite page.
-const loopback = ['localhost', '127.0.0.1'];
-if (import.meta.env.DEV && loopback.includes(base.hostname) && loopback.includes(window.location.hostname)) {
-  base.hostname = window.location.hostname;
-}
-const apiBase = base.href.replace(/\/$/, '');
 
 export async function api(path, body, key) {
-  const r = await fetch(apiBase + path, {
+  const { data } = await apiRequest(path, {
     credentials: 'include',
     cache: 'no-store',
     ...(body
@@ -30,9 +24,7 @@ export async function api(path, body, key) {
         }
       : {}),
   });
-  const json = await r.json();
-  if (!r.ok) throw new Error(json.error?.message || 'Không thể xử lý yêu cầu.');
-  return json.data;
+  return data;
 }
 export function useData(path, poll = false) {
   const [state, set] = useState({});

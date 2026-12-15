@@ -75,7 +75,7 @@ for (const staff of [true, false]) {
   router.get(
     prefix + '/bookings',
     endpoint(role, async (req, user) => {
-      const cinema = staff ? req.query.cinemaId : null;
+      const cinema = req.query.cinemaId;
       check(
         !cinema || (typeof cinema === 'string' && /^\d+$/.test(cinema)),
         'Sai mã rạp.',
@@ -84,11 +84,13 @@ for (const staff of [true, false]) {
       );
       return sql(
         pool,
-        `SELECT ${showFields},b.booking_code bookingCode,b.total_amount totalAmount,t.ticket_code ticketCode,t.checked_in_at checkedInAt,
+        `SELECT ${showFields},b.booking_code bookingCode,b.total_amount totalAmount,b.expires_at expiresAt,
+ (SELECT JSON_ARRAYAGG(i.seat_code_snapshot) FROM booking_items i WHERE i.booking_id=b.id) seatCodes,
+ t.ticket_code ticketCode,t.checked_in_at checkedInAt,
  IF(b.status='PENDING_PAYMENT' AND b.expires_at<=UTC_TIMESTAMP(),'EXPIRED',b.status) status
  FROM bookings b JOIN showtimes st ON st.id=b.showtime_id ${joins} LEFT JOIN tickets t ON t.booking_id=b.id
  WHERE ${staff ? 'TRUE' : 'b.user_id=?'} ${cinema ? 'AND c.id=?' : ''} ORDER BY b.id DESC`,
-        staff ? (cinema ? [cinema] : []) : [user],
+        [...(staff ? [] : [user]), ...(cinema ? [cinema] : [])],
       );
     }),
   );

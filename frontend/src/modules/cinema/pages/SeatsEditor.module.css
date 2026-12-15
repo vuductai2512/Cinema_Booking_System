@@ -1,0 +1,7 @@
+.scroller { overflow: auto; padding: 5px 3px 12px; }
+.screen { text-align: center; min-width: min(270px,100%); width: max-content; margin: 4px auto 17px; padding: 4px 14px; border-top: 3px solid #2550ae; color: #53627a; }
+.row { display: grid; grid-auto-columns: 44px; gap: 5px; margin: 4px 0; justify-content: start; width: max-content; align-items: center; }
+.row > strong { text-align: center; }
+.seat { appearance: none; border: 1px solid #a9bcdf; background: #edf3fd; border-radius: 8px 8px 4px 4px; padding: 5px 2px; color: #172441; font-weight: 700; }
+.seat[aria-pressed="true"] { background: #ffe1ac; border-color: #b88234; }
+.seat:disabled { opacity: 1; cursor: default; }
