@@ -6,8 +6,8 @@ Các API quản trị, báo cáo và đọc lịch chiếu đã được triển
 
 | Module         | Endpoint dự kiến                                                                                                                                                  |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| auth           | POST /auth/register, /auth/login, /auth/logout; GET /auth/me; PATCH /me; POST /me/change-password                                                                 |
-| discovery      | GET /genres, /movies, /movies/:id, /movies/:id/showtimes                                                                                                          |
+| auth           | POST /auth/register, /auth/login, /auth/logout; GET /auth/session, /auth/me; PATCH /me; POST /me/change-password                                                  |
+| discovery      | GET /genres, /cinemas, /cinemas/:id, /movies, /movies/:id, /movies/:id/showtimes, /discovery/showtimes/:id                                                        |
 | cinema         | GET/POST /staff/movies, /staff/rooms, /staff/showtimes; PATCH các tài nguyên /:id; PUT /staff/rooms/:id/seats                                                     |
 | booking        | GET /showtimes/:id/seats; POST /bookings; GET /me/bookings/:code; POST /me/bookings/:code/cancel                                                                  |
 | payment-ticket | POST /me/bookings/:code/mock-payments; GET /me/bookings; GET /me/tickets/:code; GET /staff/bookings; GET /staff/tickets/:code; POST /staff/tickets/:code/check-in |

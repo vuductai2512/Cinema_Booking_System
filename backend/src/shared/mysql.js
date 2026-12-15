@@ -14,7 +14,7 @@ export function db() {
     user: process.env.DB_USER || 'cinema_dev',
     password: process.env.DB_PASSWORD || '',
     serverPublicKey: keyPath ? readFileSync(keyPath) : undefined,
-    ssl: caPath ? { ca: readFileSync(caPath), verifyIdentity: true } : undefined,
+    ssl: caPath ? { ca: readFileSync(caPath), rejectUnauthorized: true } : undefined,
     charset: 'utf8mb4',
     timezone: 'Z',
     dateStrings: ['DATE'],
@@ -22,7 +22,7 @@ export function db() {
     bigNumberStrings: true,
     connectionLimit: 8,
     queueLimit: 32,
-    connectTimeout: 4000,
+    connectTimeout: 15000,
   });
   // mysql2 timezone handles JS dates, while MySQL session time controls CURRENT_TIMESTAMP.
   pool.on('connection', connection => {

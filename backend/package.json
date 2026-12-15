@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "test:tv1": "node --test src/modules/auth/tests/auth.test.js",
     "test:tv2": "node scripts/test-tv2.js",
     "check": "node scripts/check-syntax.js"
   },

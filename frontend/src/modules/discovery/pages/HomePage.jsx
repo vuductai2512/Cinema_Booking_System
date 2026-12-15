@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../auth/hooks/AuthContext.jsx';
+import UserMenu from '../../auth/components/UserMenu.jsx';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
-import { cinemas, movies, getDays } from '../data/demo-cinema.js';
-import { useCinemaShowtimes, useMovieCatalogue } from '../data/mysql-discovery.js';
+import { movies, getDays } from '../data/demo-cinema.js';
+import {
+  useCinemas,
+  useCinemaShowtimes,
+  useGenres,
+  useMovieCatalogue,
+} from '../data/mysql-discovery.js';
 import styles from './HomePage.module.css';
 
 const money = (value) =>
@@ -184,13 +191,15 @@ function Poster({ movie, compact = false }) {
   );
 }
 
-function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClose }) {
+function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChange, onClose }) {
   const [selected, setSelected] = useState('');
+  const [bookingNotice, setBookingNotice] = useState('');
+  const { user, openAuthModal } = useAuth();
   const navigate = useNavigate();
   const days = getDays();
   const { times, loading, error, demo, retry } = useCinemaShowtimes(movie, cinemaId, day);
-  const selectedTime = times.find((time) => time.id === selected && !time.expired);
-  const cinema = cinemas.find((item) => item.id === cinemaId);
+  const selectedTime = times.find((time) => time.id === selected && !time.expired && !time.soldOut);
+  const cinema = cinemas.find((item) => item.id === cinemaId) ?? cinemas[0];
   return (
     <Modal title={`Lịch chiếu ${movie.title}`} onClose={onClose}>
       <div className={styles.movieDialog}>
@@ -280,18 +289,38 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
                     }} />
                 </label>
               )}
-              <h3 className={styles.timeHeading}>Suất chiếu {demo ? 'mẫu ' : ''}tại {cinema.name}</h3>
+              <h3 className={styles.timeHeading}>
+                Suất chiếu {demo ? 'mẫu ' : ''}tại {cinema?.name}
+                {cinema?.address ? ` — ${cinema.address}` : ''}
+              </h3>
+              {bookingNotice && (
+                <p role="alert" className={styles.noTimes}>
+                  {bookingNotice}
+                </p>
+              )}
               <div className={styles.showtimes}>
                 {times.map((time) => (
                   <button
                     type="button"
                     key={time.id}
-                    disabled={time.expired}
+                    disabled={time.expired || time.soldOut}
                     aria-pressed={selected === time.id}
-                    onClick={() => setSelected(time.id)}
+                    onClick={() => {
+                      setBookingNotice('');
+                      setSelected(time.id);
+                    }}
                   >
-                    <b>{time.time}</b>
-                    <span>{time.expired ? 'Đã bắt đầu' : `2D · ${time.room}`}</span>
+                    <b>
+                      {time.time}
+                      {time.endTimeLabel ? `–${time.endTimeLabel}` : ''}
+                    </b>
+                    <span>
+                      {time.expired
+                        ? 'Đã bắt đầu'
+                        : time.soldOut
+                          ? 'Hết ghế'
+                          : `${time.room}${Number.isFinite(time.availableSeats) ? ` · Còn ${time.availableSeats} ghế` : ''}`}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -304,7 +333,11 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
               )}
               <div className={styles.dialogCheckout}>
                 <div>
-                  <span>{selectedTime ? `Ghế thường · ${selectedTime.room}` : 'Giá vé từ'}</span>
+                  <span>
+                    {selectedTime
+                      ? `${selectedTime.roomName ?? selectedTime.room} · Thường ${money(selectedTime.price)}${selectedTime.vipPrice ? ` · VIP ${money(selectedTime.vipPrice)}` : ''}`
+                      : 'Giá vé từ'}
+                  </span>
                   <strong>{times.length ? money(selectedTime?.price ?? times[0].price) : '—'}</strong>
                 </div>
                 <button
@@ -314,14 +347,41 @@ function MovieDialog({ movie, cinemaId, day, onCinemaChange, onDayChange, onClos
                   onClick={() => {
                     if (!selectedTime || (selectedTime.startTime && Date.parse(selectedTime.startTime) <= Date.now())) {
                       setSelected('');
+                      setBookingNotice('Suất chiếu đã bắt đầu. Vui lòng chọn suất khác.');
                       return;
                     }
+                    if (selectedTime.soldOut) {
+                      setSelected('');
+                      setBookingNotice('Suất chiếu này đã hết ghế.');
+                      return;
+                    }
+                    const bookingUrl = `/booking?showtimeId=${encodeURIComponent(selectedTime.id)}`;
                     onClose();
-                    navigate(`/booking?showtimeId=${encodeURIComponent(selectedTime.id)}`);
+                    if (!user) {
+                      openAuthModal('login', {
+                        redirectTo: bookingUrl,
+                        message: 'Vui lòng đăng nhập để tiếp tục chọn ghế.',
+                      });
+                      return;
+                    }
+                    navigate(bookingUrl, {
+                      state: {
+                        cinema: selectedTime.cinema ?? {
+                          id: cinema?.databaseId ?? cinema?.id,
+                          code: cinema?.code ?? cinema?.id,
+                          name: cinema?.name,
+                          address: cinema?.address,
+                        },
+                        room: selectedTime.roomInfo ?? { code: selectedTime.room, name: selectedTime.roomName },
+                        movieTitle: movie.title,
+                        startTime: selectedTime.startTime,
+                        endTime: selectedTime.endTime,
+                      },
+                    });
                   }}
                 >
                   <Icon name="ticket" size={18} />
-                  Chọn ghế
+                  {user ? 'Chọn ghế' : 'Đăng nhập để chọn ghế'}
                 </button>
               </div>
             </>
@@ -354,6 +414,10 @@ function rememberCinemaPreference(value) {
 }
 
 export default function HomePage() {
+  const { user, openAuthModal } = useAuth();
+  const { cinemas } = useCinemas();
+  const genres = useGenres();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [preference, setPreference] = useState(readCinemaPreference);
   const [cinemaPickerOpen, setCinemaPickerOpen] = useState(false);
   const cinema = cinemas.find((item) => item.id === preference) ?? cinemas[0];
@@ -363,30 +427,60 @@ export default function HomePage() {
     rememberCinemaPreference(id);
     setCinemaPickerOpen(false);
   };
-  const { catalogue, live } = useMovieCatalogue();
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isCatalogue = location.pathname === '/movies';
+  const activeTab = searchParams.get('status') === 'soon' ? 'soon' : 'now';
+  const filterGenreId = isCatalogue ? searchParams.get('genreId') ?? '' : '';
+  const filterCinemaId = isCatalogue ? searchParams.get('cinemaId') ?? '' : '';
+  const filterDate = isCatalogue ? searchParams.get('date') ?? '' : '';
+  const filterPage = isCatalogue ? Math.max(1, Number(searchParams.get('page') || 1)) : 1;
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const { catalogue, meta, live } = useMovieCatalogue(
+    isCatalogue
+      ? {
+          search,
+          genreId: filterGenreId,
+          cinemaId: filterCinemaId,
+          date: filterDate,
+          page: filterPage,
+          pageSize: 8,
+        }
+      : {},
+  );
   const bookableMovies = catalogue.filter(movie => movie.status === 'now' || movie.hasFutureShowtimes);
   const [selectedMovieCode, setMovieId] = useState(nowMovies[0].id);
   const movieId = bookableMovies.find(movie => movie.id === selectedMovieCode)?.id ?? bookableMovies[0]?.id ?? '';
   const [day, setDay] = useState(getDays()[0].value);
-  const [search, setSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedMovie, setSelectedMovie] = useState(null);
   const [info, setInfo] = useState(null);
   const searchRef = useRef(null);
   const days = getDays();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const isCatalogue = location.pathname === '/movies';
-  const activeTab = new URLSearchParams(location.search).get('status') === 'soon' ? 'soon' : 'now';
   const showFeatured = !isCatalogue && !searchOpen;
   const query = search.trim().toLocaleLowerCase('vi');
+  const hasServerFilters = Boolean(isCatalogue && live && (filterGenreId || filterCinemaId || filterDate));
   const shownMovies = showFeatured
     ? featuredMovieIds.map(id => bookableMovies.find(movie => movie.id === id)).filter(Boolean)
-    : catalogue.filter(
-        (movie) =>
-          movie.status === activeTab && movie.title.toLocaleLowerCase('vi').includes(query),
-      );
+    : hasServerFilters
+      ? catalogue
+      : catalogue.filter(
+          (movie) =>
+            movie.status === activeTab && movie.title.toLocaleLowerCase('vi').includes(query),
+        );
+
+  const updateCatalogueFilter = (patch) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, val] of Object.entries(patch)) {
+      if (val) next.set(key, String(val));
+      else next.delete(key);
+    }
+    if (!('page' in patch)) next.delete('page');
+    setSearchParams(next);
+  };
 
   const closeMovieSearch = () => {
     setSearch('');
@@ -500,9 +594,17 @@ export default function HomePage() {
             >
               <Icon name="search" />
             </button>
-            <Link className={styles.loginButton} to="/login">
-              Đăng nhập
-            </Link>
+            {user ? (
+              <UserMenu />
+            ) : (
+              <button
+                type="button"
+                className={styles.loginButton}
+                onClick={() => openAuthModal('login')}
+              >
+                Đăng nhập
+              </button>
+            )}
             <button type="button" className={styles.headerBook} onClick={() => scrollTo('dat-ve')}>
               Đặt vé ngay
             </button>
@@ -595,7 +697,86 @@ export default function HomePage() {
                 </div>
               )}
             </div>
-            {searchOpen && (
+            {isCatalogue && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  marginBottom: '20px',
+                  padding: '14px 16px',
+                  background: '#ffffff',
+                  border: '1px solid #dce3ef',
+                  borderRadius: '14px',
+                  alignItems: 'center',
+                }}
+                aria-label="Bộ lọc phim nâng cao"
+              >
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    updateCatalogueFilter({ search: event.target.value.trim() });
+                  }}
+                  placeholder="Tìm theo tên phim..."
+                  aria-label="Tìm theo tên phim"
+                  style={{
+                    flex: '1 1 200px',
+                    padding: '9px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e6',
+                  }}
+                />
+                <select
+                  aria-label="Lọc theo thể loại"
+                  value={filterGenreId}
+                  onChange={(event) => updateCatalogueFilter({ genreId: event.target.value })}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e6' }}
+                >
+                  <option value="">Tất cả thể loại</option>
+                  {genres.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Lọc theo cơ sở"
+                  value={filterCinemaId}
+                  onChange={(event) => updateCatalogueFilter({ cinemaId: event.target.value })}
+                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e6' }}
+                >
+                  <option value="">Tất cả cơ sở</option>
+                  {cinemas.map((item) => (
+                    <option key={item.id} value={item.databaseId ?? item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="date"
+                  aria-label="Lọc theo ngày chiếu"
+                  min={days[0].value}
+                  value={filterDate}
+                  onChange={(event) => updateCatalogueFilter({ date: event.target.value })}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e6' }}
+                />
+                {(search || filterGenreId || filterCinemaId || filterDate) && (
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => {
+                      setSearch('');
+                      setSearchParams(activeTab === 'soon' ? { status: 'soon' } : {});
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
+              </div>
+            )}
+            {searchOpen && !isCatalogue && (
               <div className={styles.searchBox}>
                 <Icon name="search" />
                 <input
@@ -670,6 +851,37 @@ export default function HomePage() {
                   }}
                 >
                   Xem tất cả phim
+                </button>
+              </div>
+            )}
+            {isCatalogue && meta && meta.total > meta.pageSize && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: '12px',
+                  marginTop: '24px',
+                }}
+              >
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={filterPage <= 1}
+                  onClick={() => updateCatalogueFilter({ page: filterPage - 1 })}
+                >
+                  Trang trước
+                </button>
+                <span>
+                  Trang {meta.page} / {Math.ceil(meta.total / meta.pageSize)} ({meta.total} phim)
+                </span>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={filterPage >= Math.ceil(meta.total / meta.pageSize)}
+                  onClick={() => updateCatalogueFilter({ page: filterPage + 1 })}
+                >
+                  Trang sau
                 </button>
               </div>
             )}
@@ -831,6 +1043,7 @@ export default function HomePage() {
         <MovieDialog
           key={selectedMovie.id}
           movie={selectedMovie}
+          cinemas={cinemas}
           cinemaId={cinemaId}
           day={day}
           onCinemaChange={setCinemaId}

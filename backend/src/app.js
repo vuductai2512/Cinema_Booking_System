@@ -7,6 +7,7 @@ import bookingRoutes from './modules/booking/routes.js';
 import paymentTicketRoutes from './modules/payment-ticket/routes.js';
 import reportsRoutes from './modules/reports/routes.js';
 import { StaffApiError, origins } from './shared/staff-http.js';
+import { attachSession, verifyCsrf } from './shared/middlewares/auth.js';
 
 export function createApp() {
   const app = express();
@@ -17,6 +18,7 @@ export function createApp() {
     res.json({ data: { status: 'ok', service: 'cinema-api' } }),
   );
   // M1 gắn session, người dùng và CSRF trước các module.
+  app.use('/api', attachSession, verifyCsrf);
   app.use('/api', authRoutes);
   app.use('/api', discoveryRoutes);
   app.use('/api', cinemaRoutes);
