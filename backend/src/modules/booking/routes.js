@@ -1,3 +1,4 @@
+import { ticketPrice } from '../../shared/ticket-price.js';
 import { Router } from 'express';
 import pool from '../../config/database.js';
 import {
@@ -52,6 +53,9 @@ router.get(
       [user, user, id],
     );
 
+    for (const seat of seats) {
+      seat.price = ticketPrice(showtime.startTime, seat.seatType, seat.price);
+    }
     return { showtime, seats };
   }),
 );

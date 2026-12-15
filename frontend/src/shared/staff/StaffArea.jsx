@@ -56,7 +56,7 @@ function StaffSignIn({ demoEnabled, onSignIn, blocked }) {
           <label>Email nhân viên<input name="email" type="email" autoComplete="username" required /></label>
           <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
           <RequestStatus error={state.error} />
-          <button type="submit" className={styles.primary} disabled={state.busy}>Đăng nhập demo</button>
+          <button type="submit" className={styles.primary} disabled={state.busy}>Đăng nhập</button>
         </form>
       ) : <Link to="/login">Mở trang đăng nhập TaCine</Link>}
     </div>
@@ -86,7 +86,7 @@ export default function StaffArea({ title, description, children }) {
       <nav className={styles.navigation} aria-label="Menu nhân viên">
         <Link to="/staff/cinema" aria-current={pathname === '/staff/cinema' ? 'page' : undefined}>Quản lý rạp</Link>
         <Link to="/staff/reports" aria-current={pathname === '/staff/reports' ? 'page' : undefined}>Thống kê</Link>
-        {state.demoSession && <button type="button" className={styles.plain} onClick={logout}>Thoát phiên demo</button>}
+        {state.demoSession && <button type="button" className={styles.plain} onClick={logout}>Đăng xuất</button>}
       </nav>
       <div className={styles.heading}>
         <h1>{title}</h1>

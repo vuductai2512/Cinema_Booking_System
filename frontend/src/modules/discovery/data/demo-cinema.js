@@ -212,6 +212,8 @@ export function getDays() {
 
 export function getShowtimes(movieId, cinemaId, day) {
   const cinemaIndex = cinemas.findIndex((cinema) => cinema.id === cinemaId);
+  const standard = cinemaIndex === 0 ? 95000 : 85000;
+  const wednesday = new Date(day + 'T00:00:00Z').getUTCDay() === 3;
   const movieIndex = movies.findIndex((movie) => movie.id === movieId);
   const times =
     cinemaIndex === 0
@@ -221,7 +223,8 @@ export function getShowtimes(movieId, cinemaId, day) {
     id: `demo-${movieId}-${cinemaId}-${day}-${time.replace(':', '')}`,
     time,
     room: (movieIndex + index) % 2 === 0 ? 'P1' : 'P2',
-    price: cinemaIndex === 0 ? 95000 : 85000,
+    price: wednesday ? 69000 : standard,
+    vipPrice: standard + 15000,
     expired: Date.parse(`${day}T${time}:00+07:00`) <= Date.now(),
   }));
 }

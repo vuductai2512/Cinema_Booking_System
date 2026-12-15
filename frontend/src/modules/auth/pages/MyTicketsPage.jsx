@@ -1,3 +1,4 @@
+import { cinemaAddress } from '../../../shared/cinemaDisplay.js';
 import Receipt from '../../payment-ticket/Receipt.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -146,9 +147,7 @@ export default function MyTicketsPage() {
 
       {apiPending && (
         <div className={styles.alertInfo}>
-          API lịch sử đơn và chi tiết vé (<code>GET /api/me/bookings</code>,{' '}
-          <code>GET /api/me/tickets/:code</code> — Module 5 của TV3) chưa được ghép vào nhánh này.
-          Khi TV3 merge M5, danh sách vé của tài khoản <strong>{user.email}</strong> sẽ tự động hiển thị tại đây.
+Chưa thể tải lịch sử đặt vé. Vui lòng thử lại sau.
         </div>
       )}
 
@@ -257,7 +256,7 @@ export default function MyTicketsPage() {
                   </div>
                   <div>
                     <dt>Địa chỉ rạp</dt>
-                    <dd>{selectedTicket.cinemaAddress ?? selectedTicket.cinema_address_snapshot ?? '—'}</dd>
+                    <dd>{cinemaAddress(selectedTicket.cinemaAddress ?? selectedTicket.cinema_address_snapshot) ?? '—'}</dd>
                   </div>
                   <div>
                     <dt>Giờ chiếu</dt>

@@ -1,3 +1,4 @@
+import { cinemaAddress, isPublicMovie } from '../../../shared/cinemaDisplay.js';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../../shared/api/client.js';
 import { cinemas as demoCinemas, getDays, getShowtimes, movies } from './demo-cinema.js';
@@ -26,8 +27,8 @@ export function useCinemas() {
                 id: row.code,
                 code: row.code,
                 name: row.name,
-                address: row.address,
-                location: fallback?.location ?? row.address,
+                address: cinemaAddress(row.address),
+                location: fallback?.location ?? cinemaAddress(row.address),
                 phone: row.phone ?? fallback?.phone ?? '',
               };
             }),
@@ -56,27 +57,38 @@ export function useGenres() {
   return genres;
 }
 
+async function fetchCatalogue(query, signal) {
+  const fetchPage = (page) => apiRequest(`/movies?${query}&page=${page}`, { signal });
+  const { data = [], meta } = await fetchPage(1);
+  const rows = [...data];
+  for (let page = 2; rows.length < meta?.total; page += 1) {
+    const result = await fetchPage(page);
+    if (!result.data?.length) break;
+    rows.push(...result.data);
+  }
+  return rows;
+}
+
 export function useMovieCatalogue(filters = {}) {
-  const { search = '', genreId = '', cinemaId = '', date = '', page = 1, pageSize = 20 } = filters;
+  const { search = '', genreId = '', cinemaId = '', date = '' } = filters;
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
   if (genreId) params.set('genreId', genreId);
   if (cinemaId) params.set('cinemaId', cinemaId);
   if (date) params.set('date', date);
-  params.set('page', String(page));
-  params.set('pageSize', String(pageSize));
+  params.set('pageSize', '100');
   const queryString = params.toString();
 
-  const [state, setState] = useState({ data: null, meta: null, loading: true });
+  const [state, setState] = useState({ data: null, loading: true });
 
   useEffect(() => {
     const controller = new AbortController();
     setState((prev) => ({ ...prev, loading: true }));
-    apiRequest(`/movies?${queryString}`, { signal: controller.signal }).then(
-      ({ data, meta }) => {
+    fetchCatalogue(queryString, controller.signal).then(
+      (data) => {
         const today = getDays()[0].value;
         if (!controller.signal.aborted) {
-          const mapped = (data ?? []).map((row) => {
+          const mapped = (data ?? []).filter((row) => isPublicMovie(row.title)).map((row) => {
             const fixture = currentMovies.get(row.code);
             return {
               ...fixture,
@@ -102,7 +114,7 @@ export function useMovieCatalogue(filters = {}) {
               sourceUrl: row.sourceUrl,
             };
           });
-          setState({ data: mapped, meta: meta ?? null, loading: false });
+          setState({ data: mapped, loading: false });
         }
       },
       () => {
@@ -116,7 +128,6 @@ export function useMovieCatalogue(filters = {}) {
 
   return {
     catalogue: state.data ?? movies,
-    meta: state.meta,
     live: state.data !== null,
     loading: state.loading,
   };
@@ -171,7 +182,6 @@ export function useCinemaShowtimes(movie, cinemaId, day) {
   const times = current?.offline
     ? getShowtimes(movie.id, cinemaId, day).map((t) => ({
         ...t,
-        vipPrice: t.price + 15000,
         availableSeats: 40,
         totalSeats: 40,
         soldOut: false,
@@ -183,7 +193,7 @@ export function useCinemaShowtimes(movie, cinemaId, day) {
         room: show.roomCode,
         roomName: show.roomName ?? show.roomCode,
         cinemaName: show.cinemaName,
-        cinemaAddress: show.cinemaAddress,
+        cinemaAddress: cinemaAddress(show.cinemaAddress),
         cinema: show.cinema,
         roomInfo: show.room,
         price: show.standardPrice,

@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/hooks/AuthContext.jsx';
-import UserMenu from '../../auth/components/UserMenu.jsx';
+import { useSiteNavigation } from '../../../shared/components/SiteHeader.jsx';
 import Icon from '../components/Icon.jsx';
+import TrailerButton from '../components/TrailerModal.jsx';
 import Modal from '../components/Modal.jsx';
 import { movies, getDays } from '../data/demo-cinema.js';
-import {
-  useCinemas,
-  useCinemaShowtimes,
-  useGenres,
-  useMovieCatalogue,
-} from '../data/mysql-discovery.js';
+import { useCinemaShowtimes, useGenres, useMovieCatalogue } from '../data/mysql-discovery.js';
 import styles from './HomePage.module.css';
 
 const money = (value) =>
@@ -22,31 +18,47 @@ const promotions = [
   {
     id: 'duo-combo',
     label: 'Combo bắp nước',
-    title: 'Combo bắp nước cho hai',
-    detail: '1 bắp rang lớn và 2 nước ngọt cỡ vừa.',
-    terms: 'Giá tham khảo 99.000 ₫ mỗi combo. Dữ liệu minh họa.',
-    image: '/images/tacine-combo-duo.png',
-    accent: '99.000 ₫',
+    title: 'Combo bắp nước TaCine',
+    detail: 'Thưởng thức bắp rang và nước ngọt với 3 lựa chọn hấp dẫn.',
+    terms: 'Solo: 59.000 ₫ • Duo: 99.000 ₫ • Group: 169.000 ₫',
+    image: '/images/tacine-combo.png',
+    accent: 'Từ 59.000 ₫',
   },
   {
     id: 'weekday-offer',
     label: 'Ưu đãi giữa tuần',
     title: 'Thứ Tư đi xem phim',
     detail: 'Vé ghế thường đồng giá 69.000 ₫ cho suất chiếu thứ Tư.',
-    terms: 'Mức giá minh họa. Không cộng dồn với ưu đãi khác.',
+    terms: 'Không cộng dồn với ưu đãi khác.',
+    image: '/images/tacine-wednesday.png',
     accent: '69.000 ₫',
   },
 ];
 
-const movieCampaigns = nowMovies.filter((movie) => movie.banner).map((movie) => ({
-  id: movie.id,
-  label: movie.title,
-  image: movie.banner,
-  movie,
-}));
+const movieCampaigns = nowMovies
+  .filter((movie) => movie.banner)
+  .map((movie) => ({
+    id: movie.id,
+    label: movie.title,
+    image: movie.banner,
+    movie,
+  }));
 const campaigns = [movieCampaigns[0], ...promotions, ...movieCampaigns.slice(1)];
 
-function HomeCampaigns({ onMovie, onPromotion, suspended }) {
+function HomeCampaigns({ onMovie, headerRef, suspended }) {
+  const sectionRef = useRef(null);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const section = sectionRef.current;
+    const measure = () => {
+      section.style.setProperty('--header-height', header.offsetHeight + 'px');
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [headerRef]);
+
   const [active, setActive] = useState(0);
   const [reducedMotion] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -69,6 +81,7 @@ function HomeCampaigns({ onMovie, onPromotion, suspended }) {
 
   return (
     <section
+      ref={sectionRef}
       className={styles.campaignSection}
       aria-label="Phim nổi bật, combo và ưu đãi"
       onMouseEnter={() => setHovered(true)}
@@ -81,62 +94,46 @@ function HomeCampaigns({ onMovie, onPromotion, suspended }) {
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
         }}
       >
-        <article
-          className={campaign.movie ? `${styles.campaignSlide} ${styles.campaignFilmSlide}` : styles.campaignSlide}
-          data-campaign={campaign.id}
-          key={campaign.id}
-          aria-label={campaign.label}
-        >
-          {campaign.movie ? (
-            <>
-              <img
-                className={styles.campaignFilmImage}
-                src={campaign.image}
-                alt={campaign.movie.title}
-                fetchPriority={active === 0 ? 'high' : 'auto'}
-              />
-              <div className={styles.campaignFilmActions}>
-                <h2>{campaign.movie.title}</h2>
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => onMovie(campaign.movie)}
-                >
-                  <Icon name="ticket" size={18} />
-                  Xem lịch chiếu demo
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              {campaign.image ? (
-                <img className={styles.campaignImage} src={campaign.image} alt="" />
-              ) : (
-                <div className={styles.campaignArtwork} aria-hidden="true">
-                  <div>
-                    <Icon name="ticket" size={54} />
-                    <strong>{campaign.accent}</strong>
-                  </div>
-                </div>
-              )}
-              <div className={styles.campaignCopy}>
-                <span className={styles.eyebrow}>{campaign.label}</span>
-                <h2>{campaign.title}</h2>
-                <p>{campaign.detail}</p>
-                {campaign.image && campaign.accent && (
-                  <strong className={styles.campaignPrice}>{campaign.accent}</strong>
+        <article className={styles.campaignSlide} key={campaign.id} aria-label={campaign.label}>
+          <div className={styles.heroMedia}>
+            {campaign.image ? (
+              <>
+                {!campaign.movie && (
+                  <img className={styles.heroBackdrop} src={campaign.image} alt="" />
                 )}
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => onPromotion(campaign)}
-                >
-                  <Icon name="sparkle" size={18} />
-                  Xem chi tiết
-                </button>
+                <img
+                  className={campaign.movie ? styles.heroFilm : styles.heroAd}
+                  src={campaign.image}
+                  alt={campaign.movie?.title ?? campaign.terms}
+                  fetchPriority={active === 0 ? 'high' : 'auto'}
+                />
+              </>
+            ) : (
+              <div className={styles.heroOffer}>
+                <span>{campaign.label}</span>
+                <strong>{campaign.accent}</strong>
+                <p>{campaign.detail}</p>
               </div>
-            </>
-          )}
+            )}
+          </div>
+          <div className={styles.heroActions}>
+            <h2>{campaign.movie?.title ?? campaign.title}</h2>
+            {campaign.movie ? (
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() => onMovie(campaign.movie)}
+              >
+                <Icon name="ticket" size={18} />
+                Xem lịch chiếu
+              </button>
+            ) : (
+              <Link className={styles.primaryButton} to="/movies">
+                <Icon name="ticket" size={18} />
+                Đặt ngay
+              </Link>
+            )}
+          </div>
         </article>
       </div>
       <button
@@ -160,8 +157,6 @@ function HomeCampaigns({ onMovie, onPromotion, suspended }) {
     </section>
   );
 }
-
-
 
 function CinemaSelect({ label, value, onChange, children, icon }) {
   return (
@@ -191,7 +186,7 @@ function Poster({ movie, compact = false }) {
   );
 }
 
-function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChange, onClose }) {
+function MovieDetailPage({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChange }) {
   const [selected, setSelected] = useState('');
   const [bookingNotice, setBookingNotice] = useState('');
   const { user, openAuthModal } = useAuth();
@@ -201,16 +196,25 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
   const selectedTime = times.find((time) => time.id === selected && !time.expired && !time.soldOut);
   const cinema = cinemas.find((item) => item.id === cinemaId) ?? cinemas[0];
   return (
-    <Modal title={`Lịch chiếu ${movie.title}`} onClose={onClose}>
+    <section className={styles.movieDetailPage}>
+      <div className={styles.breadcrumb}>
+        <Link to="/">Trang chủ</Link>
+        <span>›</span>
+        <Link to={movie.status === 'soon' ? '/movies?status=soon' : '/movies'}>
+          {movie.status === 'soon' ? 'Phim sắp chiếu' : 'Phim đang chiếu'}
+        </Link>
+        <span>›</span>
+        <strong>{movie.title}</strong>
+      </div>
       <div className={styles.movieDialog}>
         <div className={styles.dialogPoster}>
-          <Poster movie={movie} compact />
+          <Poster movie={movie} />
         </div>
         <div className={styles.dialogContent}>
           <span className={styles.eyebrow}>
             {movie.status === 'soon' ? 'SẮP KHỞI CHIẾU' : 'PHIM ĐANG CHIẾU'}
           </span>
-          <h2>{movie.title}</h2>
+          <h1>{movie.title}</h1>
           <p className={styles.movieMeta}>
             {movie.age}
             <span>•</span>
@@ -223,7 +227,9 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
             <div>
               <dt>Khởi chiếu</dt>
               <dd>
-                <time dateTime={movie.releaseDate}>{movie.releaseDate.split('-').reverse().join('/')}</time>
+                <time dateTime={movie.releaseDate}>
+                  {movie.releaseDate.split('-').reverse().join('/')}
+                </time>
               </dd>
             </div>
             <div>
@@ -236,8 +242,12 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
             </div>
           </dl>
           <div className={styles.filmLinks}>
-            {movie.trailerUrl && <a href={movie.trailerUrl} target="_blank" rel="noreferrer">Xem trailer</a>}
-            {movie.sourceUrl && <a href={movie.sourceUrl} target="_blank" rel="noreferrer">Nguồn thông tin phim</a>}
+            <TrailerButton url={movie.trailerUrl} title={movie.title} />
+            {movie.sourceUrl && (
+              <a href={movie.sourceUrl} target="_blank" rel="noreferrer">
+                Nguồn thông tin phim
+              </a>
+            )}
           </div>
           {movie.status === 'soon' && !movie.hasFutureShowtimes ? (
             <div className={styles.comingSoon}>
@@ -281,18 +291,24 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
               {movie.databaseId && (
                 <label className={styles.moreDates}>
                   Chọn ngày khác
-                  <input type="date" min={days[0].value} max="2099-12-31" value={day}
-                    onChange={event => {
+                  <input
+                    type="date"
+                    min={days[0].value}
+                    max="2099-12-31"
+                    value={day}
+                    onChange={(event) => {
                       if (!event.target.value || !event.target.validity.valid) return;
                       onDayChange(event.target.value);
                       setSelected('');
-                    }} />
+                    }}
+                  />
                 </label>
               )}
               <h3 className={styles.timeHeading}>
-                Suất chiếu {demo ? 'mẫu ' : ''}tại {cinema?.name}
+                Suất chiếu tại {cinema?.name}
                 {cinema?.address ? ` — ${cinema.address}` : ''}
               </h3>
+              {demo && <p role="status">Lịch chiếu tham khảo. Vui lòng kiểm tra lại khi có kết nối.</p>}
               {bookingNotice && (
                 <p role="alert" className={styles.noTimes}>
                   {bookingNotice}
@@ -325,11 +341,18 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
                 ))}
               </div>
               {loading && <p role="status">Đang tải suất chiếu…</p>}
-              {error && <p role="alert" className={styles.noTimes}>{error}{' '}
-                <button type="button" className={styles.secondaryButton} onClick={retry}>Thử lại</button>
-              </p>}
-              {!loading && !error && times.every(time => time.expired) && (
-                <p role="status" className={styles.noTimes}>Không có suất còn mở vào ngày đã chọn.</p>
+              {error && (
+                <p role="alert" className={styles.noTimes}>
+                  {error}{' '}
+                  <button type="button" className={styles.secondaryButton} onClick={retry}>
+                    Thử lại
+                  </button>
+                </p>
+              )}
+              {!loading && !error && times.every((time) => time.expired) && (
+                <p role="status" className={styles.noTimes}>
+                  Không có suất còn mở vào ngày đã chọn.
+                </p>
               )}
               <div className={styles.dialogCheckout}>
                 <div>
@@ -338,14 +361,19 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
                       ? `${selectedTime.roomName ?? selectedTime.room} · Thường ${money(selectedTime.price)}${selectedTime.vipPrice ? ` · VIP ${money(selectedTime.vipPrice)}` : ''}`
                       : 'Giá vé từ'}
                   </span>
-                  <strong>{times.length ? money(selectedTime?.price ?? times[0].price) : '—'}</strong>
+                  <strong>
+                    {times.length ? money(selectedTime?.price ?? times[0].price) : '—'}
+                  </strong>
                 </div>
                 <button
                   type="button"
                   className={styles.primaryButton}
                   disabled={!selectedTime}
                   onClick={() => {
-                    if (!selectedTime || (selectedTime.startTime && Date.parse(selectedTime.startTime) <= Date.now())) {
+                    if (
+                      !selectedTime ||
+                      (selectedTime.startTime && Date.parse(selectedTime.startTime) <= Date.now())
+                    ) {
                       setSelected('');
                       setBookingNotice('Suất chiếu đã bắt đầu. Vui lòng chọn suất khác.');
                       return;
@@ -356,7 +384,7 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
                       return;
                     }
                     const bookingUrl = `/booking?showtimeId=${encodeURIComponent(selectedTime.id)}`;
-                    onClose();
+
                     if (!user) {
                       openAuthModal('login', {
                         redirectTo: bookingUrl,
@@ -372,7 +400,10 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
                           name: cinema?.name,
                           address: cinema?.address,
                         },
-                        room: selectedTime.roomInfo ?? { code: selectedTime.room, name: selectedTime.roomName },
+                        room: selectedTime.roomInfo ?? {
+                          code: selectedTime.room,
+                          name: selectedTime.roomName,
+                        },
                         movieTitle: movie.title,
                         startTime: selectedTime.startTime,
                         endTime: selectedTime.endTime,
@@ -386,85 +417,80 @@ function MovieDialog({ movie, cinemas, cinemaId, day, onCinemaChange, onDayChang
               </div>
             </>
           )}
-          <p className={styles.demoNote}>
-            Lịch chiếu và giá vé của TaCine là dữ liệu mô phỏng.
-          </p>
         </div>
       </div>
-    </Modal>
+    </section>
   );
 }
 
-const cinemaPreferenceKey = 'cinema.branch';
-
-function readCinemaPreference() {
-  try {
-    return window.sessionStorage.getItem(cinemaPreferenceKey);
-  } catch {
-    return null;
-  }
-}
-
-function rememberCinemaPreference(value) {
-  try {
-    window.sessionStorage.setItem(cinemaPreferenceKey, value);
-  } catch {
-    // The chooser still works when browser storage is unavailable.
-  }
-}
-
 export default function HomePage() {
-  const { user, openAuthModal } = useAuth();
-  const { cinemas } = useCinemas();
+  const {
+    headerRef,
+    cinemas,
+    cinemaId,
+    setCinemaId,
+    cinemaPickerOpen,
+    search,
+    setSearch,
+    searchOpen,
+    setSearchOpen,
+    closeMovieSearch,
+    scrollTo,
+  } = useSiteNavigation();
   const genres = useGenres();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [preference, setPreference] = useState(readCinemaPreference);
-  const [cinemaPickerOpen, setCinemaPickerOpen] = useState(false);
-  const cinema = cinemas.find((item) => item.id === preference) ?? cinemas[0];
-  const cinemaId = cinema.id;
-  const setCinemaId = (id) => {
-    setPreference(id);
-    rememberCinemaPreference(id);
-    setCinemaPickerOpen(false);
-  };
-
   const location = useLocation();
   const navigate = useNavigate();
   const isCatalogue = location.pathname === '/movies';
+  const { movieCode } = useParams();
+  const isMovieDetail = Boolean(movieCode);
   const activeTab = searchParams.get('status') === 'soon' ? 'soon' : 'now';
-  const filterGenreId = isCatalogue ? searchParams.get('genreId') ?? '' : '';
-  const filterCinemaId = isCatalogue ? searchParams.get('cinemaId') ?? '' : '';
-  const filterDate = isCatalogue ? searchParams.get('date') ?? '' : '';
-  const filterPage = isCatalogue ? Math.max(1, Number(searchParams.get('page') || 1)) : 1;
-  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
-  const [searchOpen, setSearchOpen] = useState(false);
+  const filterGenreId = isCatalogue ? (searchParams.get('genreId') ?? '') : '';
+  const filterCinemaId = isCatalogue ? (searchParams.get('cinemaId') ?? '') : '';
+  const filterDate = isCatalogue ? (searchParams.get('date') ?? '') : '';
 
-  const { catalogue, meta, live } = useMovieCatalogue(
+  const {
+    catalogue,
+    live,
+    loading: moviesLoading,
+  } = useMovieCatalogue(
     isCatalogue
       ? {
           search,
           genreId: filterGenreId,
           cinemaId: filterCinemaId,
           date: filterDate,
-          page: filterPage,
-          pageSize: 8,
         }
       : {},
   );
-  const bookableMovies = catalogue.filter(movie => movie.status === 'now' || movie.hasFutureShowtimes);
+  const bookableMovies = catalogue.filter(
+    (movie) => movie.status === 'now' || movie.hasFutureShowtimes,
+  );
   const [selectedMovieCode, setMovieId] = useState(nowMovies[0].id);
-  const movieId = bookableMovies.find(movie => movie.id === selectedMovieCode)?.id ?? bookableMovies[0]?.id ?? '';
-  const [day, setDay] = useState(getDays()[0].value);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedMovie, setSelectedMovie] = useState(null);
+  const movieId =
+    bookableMovies.find((movie) => movie.id === selectedMovieCode)?.id ??
+    bookableMovies[0]?.id ??
+    '';
+  const [day, setDay] = useState(() => searchParams.get('date') || getDays()[0].value);
+  const selectedMovie = catalogue.find((movie) => String(movie.id) === movieCode);
+  useEffect(() => {
+    if (isMovieDetail) {
+      window.scrollTo({
+        top: 0,
+        behavior: 'instant',
+      });
+    }
+  }, [movieCode, isMovieDetail]);
   const [info, setInfo] = useState(null);
   const searchRef = useRef(null);
   const days = getDays();
   const showFeatured = !isCatalogue && !searchOpen;
   const query = search.trim().toLocaleLowerCase('vi');
-  const hasServerFilters = Boolean(isCatalogue && live && (filterGenreId || filterCinemaId || filterDate));
+  const hasServerFilters = Boolean(
+    isCatalogue && live && (filterGenreId || filterCinemaId || filterDate),
+  );
   const shownMovies = showFeatured
-    ? featuredMovieIds.map(id => bookableMovies.find(movie => movie.id === id)).filter(Boolean)
+    ? featuredMovieIds.map((id) => bookableMovies.find((movie) => movie.id === id)).filter(Boolean)
     : hasServerFilters
       ? catalogue
       : catalogue.filter(
@@ -478,36 +504,35 @@ export default function HomePage() {
       if (val) next.set(key, String(val));
       else next.delete(key);
     }
-    if (!('page' in patch)) next.delete('page');
+    next.delete('page');
     setSearchParams(next);
-  };
-
-  const closeMovieSearch = () => {
-    setSearch('');
-    setSearchOpen(false);
-    setMenuOpen(false);
   };
 
   useEffect(() => {
     document.title = 'TaCine — Một chạm, ngàn cảm xúc';
   }, []);
   useEffect(() => {
-    if (isCatalogue) document.getElementById('phim')?.scrollIntoView();
-  }, [isCatalogue, location.key]);
+    if (!isMovieDetail && location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    } else if (isCatalogue) document.getElementById('phim')?.scrollIntoView();
+  }, [isCatalogue, isMovieDetail, location.hash, location.key]);
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
-  const scrollTo = (id) => {
-    setMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  }, [searchOpen, isMovieDetail]);
   const openMovie = (movie) => {
-    const currentFilm = catalogue.find(item => item.id === movie?.id);
-    if (currentFilm) {
-      if (currentFilm.hasFutureShowtimes && day < currentFilm.releaseDate) setDay(currentFilm.releaseDate);
-      setSelectedMovie(currentFilm);
-    }
-    setMenuOpen(false);
+    const currentFilm = catalogue.find((item) => item.id === movie?.id);
+
+    if (!currentFilm) return;
+
+    const selectedDay =
+      currentFilm.hasFutureShowtimes && day < currentFilm.releaseDate
+        ? currentFilm.releaseDate
+        : day;
+
+    setSearchOpen(false);
+    setDay(selectedDay);
+
+    navigate(`/movies/${encodeURIComponent(currentFilm.id)}?date=${selectedDay}`);
   };
   const openPromotion = (offer) => {
     setInfo({ title: offer.title, text: `${offer.detail} ${offer.terms}` });
@@ -515,467 +540,402 @@ export default function HomePage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.topWorld}>
-        <header className={styles.siteHeader}>
-          <Link to="/" className={styles.logo} aria-label="TaCine Trang chủ">
-            <span>
-              <Icon name="film" size={25} />
-            </span>
-            TaCine
-          </Link>
-          <nav
-            aria-label="Điều hướng chính"
-            className={`${styles.navigation} ${menuOpen ? styles.navigationOpen : ''}`}
-          >
-            <Link
-              to="/"
-              className={isCatalogue ? undefined : styles.activeNav}
-              aria-current={isCatalogue ? undefined : 'page'}
-              onClick={() => {
-                closeMovieSearch();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
-              Trang chủ
-            </Link>
-            <Link
-              to="/movies"
-              aria-current={isCatalogue && activeTab === 'now' ? 'page' : undefined}
-              onClick={closeMovieSearch}
-            >
-              Phim đang chiếu
-            </Link>
-            <Link
-              to="/movies?status=soon"
-              aria-current={isCatalogue && activeTab === 'soon' ? 'page' : undefined}
-              onClick={closeMovieSearch}
-            >
-              Phim sắp chiếu
-            </Link>
-            <a
-              href="#dat-ve"
-              onClick={(event) => {
-                event.preventDefault();
-                scrollTo('dat-ve');
-              }}
-            >
-              Lịch chiếu
-            </a>
-            <a
-              href="#he-thong-rap"
-              onClick={(event) => {
-                event.preventDefault();
-                scrollTo('he-thong-rap');
-              }}
-            >
-              Hệ thống rạp
-            </a>
-          </nav>
-          <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.branchButton}
-              aria-label={`Đổi cơ sở, hiện tại là ${cinema.name}`}
-              aria-haspopup="dialog"
-              onClick={() => setCinemaPickerOpen(true)}
-            >
-              <Icon name="location" size={17} />
-              <span>{cinema.name}</span>
-            </button>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label="Tìm kiếm phim"
-              aria-expanded={searchOpen}
-              onClick={() => {
-                setSearchOpen(!searchOpen);
-                scrollTo('phim');
-              }}
-            >
-              <Icon name="search" />
-            </button>
-            {user ? (
-              <UserMenu />
-            ) : (
-              <button
-                type="button"
-                className={styles.loginButton}
-                onClick={() => openAuthModal('login')}
-              >
-                Đăng nhập
-              </button>
-            )}
-            <button type="button" className={styles.headerBook} onClick={() => scrollTo('dat-ve')}>
-              Đặt vé ngay
-            </button>
-            <button
-              type="button"
-              className={`${styles.iconButton} ${styles.menuButton}`}
-              aria-label="Mở menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              <Icon name={menuOpen ? 'close' : 'menu'} />
-            </button>
-          </div>
-        </header>
-      </div>
-
       <main className={styles.homeMain}>
-        {!isCatalogue && (
-          <HomeCampaigns
-            onMovie={openMovie}
-            onPromotion={openPromotion}
-            suspended={Boolean(cinemaPickerOpen || selectedMovie || info)}
-          />
-        )}
-        <div className={styles.content}>
-          <section className={styles.bookingSection} id="dat-ve" aria-label="Đặt vé nhanh">
-            <form
-              className={styles.bookingBar}
-              onSubmit={(event) => {
-                event.preventDefault();
-                openMovie(bookableMovies.find((movie) => movie.id === movieId));
-              }}
-            >
-              <div className={styles.bookingIntro}>
-                <Icon name="ticket" size={23} />
-                <strong>Đặt vé nhanh</strong>
-              </div>
-              <CinemaSelect label="Cơ sở" icon="location" value={cinemaId} onChange={setCinemaId}>
-                {cinemas.map((cinema) => (
-                  <option key={cinema.id} value={cinema.id}>
-                    {cinema.name}
-                  </option>
-                ))}
-              </CinemaSelect>
-              <CinemaSelect label="Bộ phim" icon="film" value={movieId} onChange={setMovieId}>
-                {bookableMovies.map((movie) => (
-                  <option key={movie.id} value={movie.id}>
-                    {movie.title}
-                  </option>
-                ))}
-              </CinemaSelect>
-              <CinemaSelect label="Ngày chiếu" icon="calendar" value={day} onChange={setDay}>
-                {!days.some(item => item.value === day) && <option value={day}>{day.split('-').reverse().join('/')}</option>}
-                {days.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}, {item.short}
-                  </option>
-                ))}
-              </CinemaSelect>
-              <button type="submit" className={styles.quickBook} disabled={!movieId}>
-                <Icon name="search" size={18} />
-                Tìm suất chiếu
-              </button>
-            </form>
-          </section>
-
-          <section className={showFeatured ? `${styles.moviesSection} ${styles.featuredMovies}` : styles.moviesSection} id="phim">
-            <div className={styles.sectionTop}>
-              <div>
-                <h1 className={styles.movieHeading}>
-                  Phim <em>{showFeatured ? 'nổi bật' : activeTab === 'now' ? 'đang chiếu' : 'sắp chiếu'}</em>
-                </h1>
-              </div>
-              {!showFeatured && (
-                <div className={styles.movieTabs} role="group" aria-label="Trạng thái phim">
-                  <button
-                    type="button"
-                    aria-pressed={activeTab === 'now'}
-                    onClick={() => navigate('/movies')}
-                  >
-                    Phim đang chiếu
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeTab === 'soon'}
-                    onClick={() => navigate('/movies?status=soon')}
-                  >
-                    Phim sắp chiếu
-                  </button>
-                </div>
-              )}
-            </div>
-            {isCatalogue && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                  marginBottom: '20px',
-                  padding: '14px 16px',
-                  background: '#ffffff',
-                  border: '1px solid #dce3ef',
-                  borderRadius: '14px',
-                  alignItems: 'center',
-                }}
-                aria-label="Bộ lọc phim nâng cao"
-              >
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    updateCatalogueFilter({ search: event.target.value.trim() });
-                  }}
-                  placeholder="Tìm theo tên phim..."
-                  aria-label="Tìm theo tên phim"
-                  style={{
-                    flex: '1 1 200px',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e6',
-                  }}
-                />
-                <select
-                  aria-label="Lọc theo thể loại"
-                  value={filterGenreId}
-                  onChange={(event) => updateCatalogueFilter({ genreId: event.target.value })}
-                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e6' }}
-                >
-                  <option value="">Tất cả thể loại</option>
-                  {genres.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Lọc theo cơ sở"
-                  value={filterCinemaId}
-                  onChange={(event) => updateCatalogueFilter({ cinemaId: event.target.value })}
-                  style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e6' }}
-                >
-                  <option value="">Tất cả cơ sở</option>
-                  {cinemas.map((item) => (
-                    <option key={item.id} value={item.databaseId ?? item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="date"
-                  aria-label="Lọc theo ngày chiếu"
-                  min={days[0].value}
-                  value={filterDate}
-                  onChange={(event) => updateCatalogueFilter({ date: event.target.value })}
-                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e6' }}
-                />
-                {(search || filterGenreId || filterCinemaId || filterDate) && (
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => {
-                      setSearch('');
-                      setSearchParams(activeTab === 'soon' ? { status: 'soon' } : {});
-                    }}
-                  >
-                    Xóa bộ lọc
-                  </button>
-                )}
-              </div>
-            )}
-            {searchOpen && !isCatalogue && (
-              <div className={styles.searchBox}>
-                <Icon name="search" />
-                <input
-                  ref={searchRef}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Tên bộ phim bạn đang tìm…"
-                  aria-label="Tên phim"
-                />
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  aria-label="Đóng tìm kiếm"
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setSearch('');
-                  }}
-                >
-                  <Icon name="close" size={18} />
-                </button>
-              </div>
-            )}
-            <div className={showFeatured ? `${styles.movieGrid} ${styles.featuredGrid}` : styles.movieGrid}>
-              {shownMovies.map((movie) => (
-                <article className={styles.movieCard} key={movie.id}>
-                  <button
-                    type="button"
-                    className={styles.posterButton}
-                    onClick={() => openMovie(movie)}
-                    aria-label={`Xem chi tiết ${movie.title}`}
-                  >
-                    <Poster movie={movie} />
-                    <span className={styles.posterHover}>
-                      <Icon name="play" size={24} />
-                      Khám phá bộ phim
-                    </span>
-                  </button>
-                  <div className={styles.movieCardBody}>
-                    <h3>
-                      <button type="button" onClick={() => openMovie(movie)}>
-                        {movie.title}
-                      </button>
-                    </h3>
-                    <p>
-                      {movie.genre}
-                      <span>•</span>
-                      {movie.duration} phút
-                    </p>
-                    <button
-                      type="button"
-                      className={styles.cardBook}
-                      onClick={() => openMovie(movie)}
-                    >
-                      <Icon name={movie.status === 'soon' ? 'calendar' : 'ticket'} size={17} />
-                      {movie.status === 'soon' && !movie.hasFutureShowtimes ? 'Xem thông tin' : 'Đặt vé'}
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-            {shownMovies.length === 0 && (
-              <div className={styles.emptyState}>
-                <Icon name="search" size={30} />
-                <h3>Chưa tìm thấy bộ phim này.</h3>
-                <p>Thử một tên khác hoặc xem toàn bộ danh sách nhé.</p>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => {
-                    setSearch('');
-                    navigate('/movies');
-                  }}
-                >
-                  Xem tất cả phim
-                </button>
-              </div>
-            )}
-            {isCatalogue && meta && meta.total > meta.pageSize && (
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  gap: '12px',
-                  marginTop: '24px',
-                }}
-              >
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  disabled={filterPage <= 1}
-                  onClick={() => updateCatalogueFilter({ page: filterPage - 1 })}
-                >
-                  Trang trước
-                </button>
-                <span>
-                  Trang {meta.page} / {Math.ceil(meta.total / meta.pageSize)} ({meta.total} phim)
-                </span>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  disabled={filterPage >= Math.ceil(meta.total / meta.pageSize)}
-                  onClick={() => updateCatalogueFilter({ page: filterPage + 1 })}
-                >
-                  Trang sau
-                </button>
-              </div>
-            )}
-            {showFeatured && (
-              <div className={styles.featuredActions}>
-                <Link className={styles.secondaryButton} to="/movies">
-                  Xem tất cả phim đang chiếu
-                </Link>
-              </div>
-            )}
-            <p className={styles.collectionNote}>
-              <span />
-              {live ? 'Lịch chiếu TaCine lấy từ hệ thống quản lý rạp.' : 'Danh sách phim mẫu cập nhật ngày 10/12/2026.'}
+        {isMovieDetail ? (
+          moviesLoading ? (
+            <p className={styles.movieDetailPage} role="status">
+              Đang tải thông tin phim...
             </p>
-          </section>
-        </div>
-
-        {!isCatalogue && (
-          <section className={styles.offersSection} id="uu-dai" aria-labelledby="offer-heading">
+          ) : selectedMovie ? (
+            <MovieDetailPage
+              key={movieCode}
+              movie={selectedMovie}
+              cinemas={cinemas}
+              cinemaId={cinemaId}
+              day={day}
+              onCinemaChange={setCinemaId}
+              onDayChange={setDay}
+            />
+          ) : (
+            <section className={styles.movieDetailPage}>
+              <h1>Không tìm thấy phim</h1>
+              <Link to="/movies">Quay lại danh sách phim</Link>
+            </section>
+          )
+        ) : (
+          <>
+            {!isCatalogue && (
+              <HomeCampaigns
+                onMovie={openMovie}
+                headerRef={headerRef}
+                suspended={Boolean(cinemaPickerOpen || info)}
+              />
+            )}
             <div className={styles.content}>
-              <div className={styles.sectionTop}>
-                <h2 id="offer-heading">Combo và ưu đãi</h2>
-              </div>
-              <div className={styles.offerGrid}>
-                {promotions.map((offer) => (
-                  <article className={styles.offerCard} key={offer.id}>
-                    {offer.image ? (
-                      <img src={offer.image} alt="" loading="lazy" />
-                    ) : (
-                      <div className={styles.offerTicket} aria-hidden="true">
-                        <Icon name="ticket" size={30} />
-                        <strong>{offer.accent}</strong>
-                      </div>
+              <section className={styles.bookingSection} id="dat-ve" aria-label="Đặt vé nhanh">
+                <form
+                  className={styles.bookingBar}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    openMovie(bookableMovies.find((movie) => movie.id === movieId));
+                  }}
+                >
+                  <div className={styles.bookingIntro}>
+                    <Icon name="ticket" size={23} />
+                    <strong>Đặt vé nhanh</strong>
+                  </div>
+                  <CinemaSelect
+                    label="Cơ sở"
+                    icon="location"
+                    value={cinemaId}
+                    onChange={setCinemaId}
+                  >
+                    {cinemas.map((cinema) => (
+                      <option key={cinema.id} value={cinema.id}>
+                        {cinema.name}
+                      </option>
+                    ))}
+                  </CinemaSelect>
+                  <CinemaSelect label="Bộ phim" icon="film" value={movieId} onChange={setMovieId}>
+                    {bookableMovies.map((movie) => (
+                      <option key={movie.id} value={movie.id}>
+                        {movie.title}
+                      </option>
+                    ))}
+                  </CinemaSelect>
+                  <CinemaSelect label="Ngày chiếu" icon="calendar" value={day} onChange={setDay}>
+                    {!days.some((item) => item.value === day) && (
+                      <option value={day}>{day.split('-').reverse().join('/')}</option>
                     )}
-                    <div className={styles.offerDetails}>
-                      <h3>{offer.title}</h3>
-                      <p>{offer.detail}</p>
+                    {days.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}, {item.short}
+                      </option>
+                    ))}
+                  </CinemaSelect>
+                  <button type="submit" className={styles.quickBook} disabled={!movieId}>
+                    <Icon name="search" size={18} />
+                    Tìm suất chiếu
+                  </button>
+                </form>
+              </section>
+
+              <section
+                className={
+                  showFeatured
+                    ? `${styles.moviesSection} ${styles.featuredMovies}`
+                    : styles.moviesSection
+                }
+                id="phim"
+              >
+                <div className={styles.sectionTop}>
+                  <div>
+                    <h1 className={styles.movieHeading}>
+                      Phim{' '}
+                      <em>
+                        {showFeatured
+                          ? 'nổi bật'
+                          : activeTab === 'now'
+                            ? 'đang chiếu'
+                            : 'sắp chiếu'}
+                      </em>
+                    </h1>
+                  </div>
+                  {!showFeatured && (
+                    <div className={styles.movieTabs} role="group" aria-label="Trạng thái phim">
                       <button
                         type="button"
-                        aria-label={`Xem chi tiết ${offer.title}`}
-                        onClick={() => openPromotion(offer)}
+                        aria-pressed={activeTab === 'now'}
+                        onClick={() => navigate('/movies')}
                       >
-                        Xem chi tiết
-                        <Icon name="right" size={16} />
+                        Phim đang chiếu
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={activeTab === 'soon'}
+                        onClick={() => navigate('/movies?status=soon')}
+                      >
+                        Phim sắp chiếu
                       </button>
                     </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        <div className={styles.content}>
-          <section className={styles.cinemasSection} id="he-thong-rap">
-            <div className={styles.sectionTop}>
-              <h2>Hệ thống rạp</h2>
-            </div>
-            <div className={styles.cinemaGrid}>
-              {cinemas.map((cinema) => (
-                <article className={styles.cinemaCard} key={cinema.id}>
-                  <div className={styles.cinemaArt} aria-hidden="true">
-                    <Icon name="film" size={40} />
-                  </div>
-                  <div className={styles.cinemaDetails}>
-                    <span>
-                      <Icon name="location" size={15} />
-                      {cinema.location}
-                    </span>
-                    <h3>TaCine {cinema.name}</h3>
-                    <p>
-                      {cinema.tag} · {cinema.rooms} phòng chiếu
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCinemaId(cinema.id);
-                        scrollTo('dat-ve');
+                  )}
+                </div>
+                {isCatalogue && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      marginBottom: '20px',
+                      padding: '14px 16px',
+                      background: '#ffffff',
+                      border: '1px solid #dce3ef',
+                      borderRadius: '14px',
+                      alignItems: 'center',
+                    }}
+                    aria-label="Bộ lọc phim nâng cao"
+                  >
+                    <input
+                      ref={searchRef}
+                      type="search"
+                      value={search}
+                      onChange={(event) => {
+                        setSearch(event.target.value);
+                        updateCatalogueFilter({ search: event.target.value.trim() });
+                      }}
+                      placeholder="Tìm theo tên phim..."
+                      aria-label="Tìm theo tên phim"
+                      style={{
+                        flex: '1 1 200px',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e6',
+                      }}
+                    />
+                    <select
+                      aria-label="Lọc theo thể loại"
+                      value={filterGenreId}
+                      onChange={(event) => updateCatalogueFilter({ genreId: event.target.value })}
+                      style={{
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e6',
                       }}
                     >
-                      <Icon name="calendar" size={16} />
-                      Xem lịch tại đây
+                      <option value="">Tất cả thể loại</option>
+                      {genres.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Lọc theo cơ sở"
+                      value={filterCinemaId}
+                      onChange={(event) => updateCatalogueFilter({ cinemaId: event.target.value })}
+                      style={{
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e6',
+                      }}
+                    >
+                      <option value="">Tất cả cơ sở</option>
+                      {cinemas.map((item) => (
+                        <option key={item.id} value={item.databaseId ?? item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="date"
+                      aria-label="Lọc theo ngày chiếu"
+                      min={days[0].value}
+                      value={filterDate}
+                      onChange={(event) => updateCatalogueFilter({ date: event.target.value })}
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e6',
+                      }}
+                    />
+                    {(search || filterGenreId || filterCinemaId || filterDate) && (
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={() => {
+                          setSearch('');
+                          setSearchParams(activeTab === 'soon' ? { status: 'soon' } : {});
+                        }}
+                      >
+                        Xóa bộ lọc
+                      </button>
+                    )}
+                  </div>
+                )}
+                {searchOpen && !isCatalogue && (
+                  <div className={styles.searchBox}>
+                    <Icon name="search" />
+                    <input
+                      ref={searchRef}
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder="Tên bộ phim bạn đang tìm…"
+                      aria-label="Tên phim"
+                    />
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      aria-label="Đóng tìm kiếm"
+                      onClick={() => {
+                        setSearchOpen(false);
+                        setSearch('');
+                      }}
+                    >
+                      <Icon name="close" size={18} />
                     </button>
                   </div>
-                </article>
-              ))}
+                )}
+                <div
+                  className={
+                    showFeatured ? `${styles.movieGrid} ${styles.featuredGrid}` : styles.movieGrid
+                  }
+                >
+                  {shownMovies.map((movie) => (
+                    <article className={styles.movieCard} key={movie.id}>
+                      <button
+                        type="button"
+                        className={styles.posterButton}
+                        onClick={() => openMovie(movie)}
+                        aria-label={`Xem chi tiết ${movie.title}`}
+                      >
+                        <Poster movie={movie} />
+                        <span className={styles.posterHover}>
+                          <Icon name="play" size={24} />
+                          Khám phá bộ phim
+                        </span>
+                      </button>
+                      <div className={styles.movieCardBody}>
+                        <h3>
+                          <button type="button" onClick={() => openMovie(movie)}>
+                            {movie.title}
+                          </button>
+                        </h3>
+                        <p>
+                          {movie.genre}
+                          <span>•</span>
+                          {movie.duration} phút
+                        </p>
+                        <button
+                          type="button"
+                          className={styles.cardBook}
+                          onClick={() => openMovie(movie)}
+                        >
+                          <Icon name={movie.status === 'soon' ? 'calendar' : 'ticket'} size={17} />
+                          {movie.status === 'soon' && !movie.hasFutureShowtimes
+                            ? 'Xem thông tin'
+                            : 'Đặt vé'}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {shownMovies.length === 0 && (
+                  <div className={styles.emptyState}>
+                    <Icon name="search" size={30} />
+                    <h3>Chưa tìm thấy bộ phim này.</h3>
+                    <p>Thử một tên khác hoặc xem toàn bộ danh sách nhé.</p>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      onClick={() => {
+                        setSearch('');
+                        navigate('/movies');
+                      }}
+                    >
+                      Xem tất cả phim
+                    </button>
+                  </div>
+                )}
+                {showFeatured && (
+                  <div className={styles.featuredActions}>
+                    <Link className={styles.secondaryButton} to="/movies">
+                      Xem tất cả phim đang chiếu
+                    </Link>
+                  </div>
+                )}
+              </section>
             </div>
-          </section>
-        </div>
+
+            {!isCatalogue && (
+              <section className={styles.offersSection} id="uu-dai" aria-labelledby="offer-heading">
+                <div className={styles.content}>
+                  <div className={styles.sectionTop}>
+                    <h2 id="offer-heading">Combo và ưu đãi</h2>
+                  </div>
+                  <div className={styles.offerGrid}>
+                    {promotions.map((offer) => (
+                      <article className={styles.offerCard} key={offer.id}>
+                        {offer.image ? (
+                          <img src={offer.image} alt="" loading="lazy" />
+                        ) : (
+                          <div className={styles.offerTicket} aria-hidden="true">
+                            <Icon name="ticket" size={30} />
+                            <strong>{offer.accent}</strong>
+                          </div>
+                        )}
+                        <div className={styles.offerDetails}>
+                          <h3>{offer.title}</h3>
+                          <p>{offer.detail}</p>
+                          <button
+                            type="button"
+                            aria-label={`Xem chi tiết ${offer.title}`}
+                            onClick={() => openPromotion(offer)}
+                          >
+                            Xem chi tiết
+                            <Icon name="right" size={16} />
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <div className={styles.content}>
+              <section className={styles.cinemasSection} id="he-thong-rap">
+                <div className={styles.sectionTop}>
+                  <h2>Hệ thống rạp</h2>
+                </div>
+                <div className={styles.cinemaGrid}>
+                  {cinemas.map((cinema) => (
+                    <article className={styles.cinemaCard} key={cinema.id}>
+                      <div className={styles.cinemaArt} aria-hidden="true">
+                        <Icon name="film" size={40} />
+                      </div>
+                      <div className={styles.cinemaDetails}>
+                        <span>
+                          <Icon name="location" size={15} />
+                          {cinema.location}
+                        </span>
+                        <h3>TaCine {cinema.name}</h3>
+                        <p>
+                          {cinema.tag} · {cinema.rooms} phòng chiếu
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCinemaId(cinema.id);
+                            scrollTo('dat-ve');
+                          }}
+                        >
+                          <Icon name="calendar" size={16} />
+                          Xem lịch tại đây
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </>
+        )}
       </main>
 
       <footer className={styles.footer}>
         <div className={styles.footerTop}>
-          <Link to="/" className={styles.logo}>
+          <Link
+            to="/"
+            className={styles.logo}
+            aria-label="TaCine Trang chủ"
+            onClick={() => {
+              closeMovieSearch();
+              window.scrollTo({
+                top: 0,
+                behavior: 'smooth',
+              });
+            }}
+          >
             <span>
               <Icon name="film" size={24} />
             </span>
@@ -1002,7 +962,7 @@ export default function HomePage() {
               onClick={() =>
                 setInfo({
                   title: 'Về TaCine',
-                  text: 'TaCine là giao diện minh họa cho website quản lý chuỗi rạp và đặt vé xem phim. Thông tin phim và poster được đối chiếu từ các rạp. Cơ sở, suất chiếu và giá vé TaCine dùng dữ liệu mô phỏng. Các chức năng tài khoản, giữ ghế và thanh toán sẽ được kết nối trong các module tương ứng.',
+                  text: 'Khám phá phim, tra cứu lịch chiếu và đặt vé tại các cụm rạp TaCine. Bạn có thể xem lại vé đã đặt trong mục Vé của tôi.',
                 })
               }
             >
@@ -1012,45 +972,8 @@ export default function HomePage() {
         </div>
         <div className={styles.footerBottom}>
           <span>© {new Date().getFullYear()} TaCine. Made for the love of cinema.</span>
-          <span>Bản demo · Suất chiếu mô phỏng</span>
         </div>
       </footer>
-      {cinemaPickerOpen && (
-        <Modal title="Chọn cơ sở rạp" onClose={() => setCinemaPickerOpen(false)} className={styles.branchModal}>
-          <h2>Chọn cơ sở rạp</h2>
-          <p>Chọn địa điểm bạn muốn đến để xem lịch chiếu phù hợp.</p>
-          <div className={styles.branchOptions}>
-            {cinemas.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                aria-label={`Chọn TaCine ${item.name}`}
-                onClick={() => setCinemaId(item.id)}
-              >
-                <Icon name="location" />
-                <span>
-                  <strong>TaCine {item.name}</strong>
-                  <small>{item.address}</small>
-                </span>
-                {preference === item.id && <Icon name="check" />}
-              </button>
-            ))}
-          </div>
-          <p className={styles.branchNote}>Địa điểm minh họa</p>
-        </Modal>
-      )}
-      {selectedMovie && (
-        <MovieDialog
-          key={selectedMovie.id}
-          movie={selectedMovie}
-          cinemas={cinemas}
-          cinemaId={cinemaId}
-          day={day}
-          onCinemaChange={setCinemaId}
-          onDayChange={setDay}
-          onClose={() => setSelectedMovie(null)}
-        />
-      )}
       {info && (
         <Modal title={info.title} onClose={() => setInfo(null)} className={styles.infoModal}>
           <Icon name="film" size={32} />

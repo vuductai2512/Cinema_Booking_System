@@ -1,3 +1,4 @@
+import { cinemaAddress } from '../../../shared/cinemaDisplay.js';
 import Receipt, { methods } from '../Receipt.jsx';
 import Steps from '../../booking/components/Steps.jsx';
 import { useState, useRef, useEffect } from 'react';
@@ -9,7 +10,7 @@ function Info({ b }) {
     <>
       <h1>{b.movieTitle}</h1>
       <p>
-        {b.cinemaName} · {b.cinemaAddress}
+        {b.cinemaName} · {cinemaAddress(b.cinemaAddress)}
       </p>
       <h2>
         {b.roomCode} · {date(b.startTime)}
@@ -108,7 +109,7 @@ function Order({ code }) {
                 </label>
               ))}
             </fieldset>
-            <p className="payHint">Thanh toán giả lập, không trừ tiền thật.</p>
+            <p className="payHint">Giao dịch này không trừ tiền thật.</p>
             <button className="payNow" disabled={busy} onClick={() => send()}>
               {busy ? 'Đang xử lý…' : 'Thanh toán'}
             </button>

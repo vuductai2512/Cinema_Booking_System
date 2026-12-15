@@ -1,3 +1,4 @@
+import { ticketPrice } from '../../../shared/ticket-price.js';
 import { frontendOrigins } from '../../../config/frontendOrigins.js';
 import pool from '../../../config/database.js';
 import { randomInt } from 'node:crypto';
@@ -20,8 +21,7 @@ export function endpoint(role, fn) {
       if (req.method === 'POST') {
         const origin = req.get('Origin');
         check(
-          (!origin || frontendOrigins.includes(origin)) &&
-            req.get('X-Cinema-Request') === '1',
+          (!origin || frontendOrigins.includes(origin)) && req.get('X-Cinema-Request') === '1',
           'Yêu cầu không hợp lệ.',
           403,
           'FORBIDDEN',
@@ -134,7 +134,7 @@ export async function release(db, id, status) {
 }
 export async function hold(user, body, k) {
   const { showtimeId, seatIds } = selection(body);
-  const code = await mutate(showtimeId, async (db) => {
+  const code = await mutate(showtimeId, async (db, showtime) => {
     const [old] = await sql(
       db,
       'SELECT booking_code FROM bookings WHERE user_id=? AND request_key=? FOR UPDATE',
@@ -160,7 +160,7 @@ export async function hold(user, body, k) {
     check(!pending, 'Bạn đã giữ ghế. Hãy tiếp tục thanh toán hoặc hủy đơn cũ.');
     const seats = await sql(
       db,
-      `SELECT id,status,unit_price FROM showtime_seats WHERE showtime_id=? AND seat_id IN (${seatIds.map(() => '?').join()}) ORDER BY id FOR UPDATE`,
+      `SELECT id,status,seat_code_snapshot,seat_type_snapshot,unit_price FROM showtime_seats WHERE showtime_id=? AND seat_id IN (${seatIds.map(() => '?').join()}) ORDER BY id FOR UPDATE`,
       [showtimeId, ...seatIds],
     );
     check(seats.length === seatIds.length, 'Ghế sai suất.', 400, 'INVALID_SEATS');
@@ -170,21 +170,34 @@ export async function hold(user, body, k) {
       409,
       'SEAT_UNAVAILABLE',
     );
+    const items = seats.map((seat) => ({
+      ...seat,
+      price: ticketPrice(showtime.start_time, seat.seat_type_snapshot, seat.unit_price),
+    }));
     const code = 'HN' + randomInt(100_000_000_000, 1_000_000_000_000);
     const result = await sql(
       db,
       `INSERT INTO bookings(booking_code,user_id,showtime_id,status,total_amount,expires_at,request_key)
  SELECT ?,?,id,'PENDING_PAYMENT',?,LEAST(start_time,UTC_TIMESTAMP()+INTERVAL 5 MINUTE),? FROM showtimes WHERE id=? AND start_time>UTC_TIMESTAMP()`,
-      [code, user, seats.reduce((a, s) => a + s.unit_price, 0), k, showtimeId],
+      [code, user, items.reduce((sum, item) => sum + item.price, 0), k, showtimeId],
     );
     check(result.affectedRows === 1, 'Suất đã bắt đầu.');
     const ids = seats.map((s) => s.id);
     const list = ids.map(() => '?').join();
-    await sql(
-      db,
+    // Save the same prices used for the total, including mixed STANDARD/VIP orders.
+    await db.query(
       `INSERT INTO booking_items(booking_id,showtime_id,showtime_seat_id,seat_code_snapshot,seat_type_snapshot,unit_price)
- SELECT ?,showtime_id,id,seat_code_snapshot,seat_type_snapshot,unit_price FROM showtime_seats WHERE id IN (${list})`,
-      [result.insertId, ...ids],
+       VALUES ?`,
+      [
+        items.map((item) => [
+          result.insertId,
+          showtimeId,
+          item.id,
+          item.seat_code_snapshot,
+          item.seat_type_snapshot,
+          item.price,
+        ]),
+      ],
     );
     const updated = await sql(
       db,

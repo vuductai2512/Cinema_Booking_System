@@ -88,7 +88,7 @@ export default function UserMenu() {
                 role="menuitem"
                 onClick={() => setOpen(false)}
               >
-                Quản lý rạp (M3)
+                Quản lý rạp
               </Link>
               <Link
                 to="/staff/reports"
@@ -96,7 +96,7 @@ export default function UserMenu() {
                 role="menuitem"
                 onClick={() => setOpen(false)}
               >
-                Thống kê doanh thu (M6)
+                Thống kê doanh thu
               </Link>
             </>
           )}

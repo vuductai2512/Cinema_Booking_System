@@ -1,3 +1,4 @@
+import { ticketPrice } from '../../../shared/ticket-price.js';
 import { db } from '../../../shared/mysql.js';
 import { list, one } from '../../../shared/staff-http.js';
 import { vietnamDayRange } from '../validators/discoveryValidator.js';
@@ -130,7 +131,7 @@ function formatShowtimeRow(row) {
     id: String(row.id),
     startTime: startIso,
     endTime: endIso,
-    standardPrice: Number(row.standardPrice),
+    standardPrice: ticketPrice(startIso, 'STANDARD', row.standardPrice),
     vipPrice: Number(row.vipPrice),
     roomId: String(row.roomId),
     roomCode: row.roomCode,

@@ -1,3 +1,4 @@
+import { cinemaAddress, isPublicMovie } from '../../../shared/cinemaDisplay.js';
 import Steps from '../components/Steps.jsx';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -18,6 +19,7 @@ function Options({ id }) {
   const { data, error } = useData(
     match ? '/booking/options?movie=' + encodeURIComponent(match[1]) + '&cinema=' + match[2] : null,
   );
+  const options = data?.filter((show) => isPublicMovie(show.movieTitle));
   return (
     <>
       <h1>Chọn suất chiếu</h1>
@@ -27,12 +29,12 @@ function Options({ id }) {
           : 'Hãy chọn phim và rạp từ trang chủ.'}
       </p>
       {error ||
-        data?.map((s) => (
+        options?.map((s) => (
           <Link className="entry" key={s.showtimeId} to={'/booking?showtimeId=' + s.showtimeId}>
             {s.movieTitle} · {s.cinemaName} · {s.roomCode} · {date(s.startTime)}
           </Link>
         ))}
-      {data?.length === 0 && <p>Chưa có lịch chiếu sắp tới tại rạp này.</p>}
+      {options?.length === 0 && <p>Chưa có lịch chiếu sắp tới tại rạp này.</p>}
       <Link to="/">Về trang chủ</Link>
     </>
   );
@@ -79,7 +81,7 @@ function MapView({ id }) {
         <div>
           <h1>{s.movieTitle}</h1>
           <p>
-            {s.cinemaName} · {s.cinemaAddress}
+            {s.cinemaName} · {cinemaAddress(s.cinemaAddress)}
           </p>
         </div>
         <Link to="/my-tickets">Vé của tôi →</Link>
