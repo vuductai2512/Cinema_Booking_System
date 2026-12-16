@@ -85,7 +85,8 @@ export default function StaffArea({ title, description, children }) {
     <section className={styles.area}>
       <nav className={styles.navigation} aria-label="Menu nhân viên">
         <Link to="/staff/cinema" aria-current={pathname === '/staff/cinema' ? 'page' : undefined}>Quản lý rạp</Link>
-        <Link to="/staff/reports" aria-current={pathname === '/staff/reports' ? 'page' : undefined}>Thống kê</Link>
+        <Link to="/staff/reports" aria-current={pathname === '/staff/reports' ? 'page' : undefined}>Thống kê doanh thu</Link>
+        <Link to="/staff/check-in" aria-current={pathname === '/staff/check-in' ? 'page' : undefined}>Tra cứu & Soát vé</Link>
         {state.demoSession && <button type="button" className={styles.plain} onClick={logout}>Đăng xuất</button>}
       </nav>
       <div className={styles.heading}>

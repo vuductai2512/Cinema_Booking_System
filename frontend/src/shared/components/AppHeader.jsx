@@ -32,7 +32,13 @@ export default function AppHeader() {
                 to="/staff/reports"
                 className={pathname.startsWith('/staff/reports') ? styles.active : undefined}
               >
-                Thống kê
+                Thống kê doanh thu
+              </Link>
+              <Link
+                to="/staff/check-in"
+                className={pathname.startsWith('/staff/check-in') ? styles.active : undefined}
+              >
+                Soát vé
               </Link>
             </>
           )}

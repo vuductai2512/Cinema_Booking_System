@@ -16,7 +16,8 @@ export function endpoint(role, fn) {
       if (role) check(id, 'Bạn cần đăng nhập.', 401, 'LOGIN_REQUIRED');
       if (role) {
         const [user] = await sql(pool, 'SELECT role FROM users WHERE id=?', [id]);
-        check(user?.role === role, 'Không đủ quyền.', 403, 'FORBIDDEN');
+        const allowed = role === 'CUSTOMER' ? ['CUSTOMER', 'STAFF'] : [role];
+        check(allowed.includes(user?.role), 'Không đủ quyền.', 403, 'FORBIDDEN');
       }
       if (req.method === 'POST') {
         const origin = req.get('Origin');

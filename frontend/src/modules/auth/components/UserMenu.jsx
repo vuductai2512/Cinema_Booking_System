@@ -98,6 +98,14 @@ export default function UserMenu() {
               >
                 Thống kê doanh thu
               </Link>
+              <Link
+                to="/staff/check-in"
+                className={styles.item}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+              >
+                Tra cứu & Soát vé
+              </Link>
             </>
           )}
 
