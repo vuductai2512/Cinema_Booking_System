@@ -11,7 +11,7 @@ export async function cinemaOptions() {
 
 const movieFields = `m.id, m.code, m.title, m.genre_id AS genreId, g.name AS genreName,
   m.duration_minutes AS durationMinutes, m.release_date AS releaseDate,
-  m.description, m.poster_url AS posterUrl`;
+  m.description, m.poster_url AS posterUrl, m.trailer_url AS trailerUrl`;
 const movieSource = 'FROM movies m JOIN genres g ON g.id = m.genre_id';
 
 export function getMovies() {
@@ -26,6 +26,14 @@ function posterUrl(value) {
   return url;
 }
 
+function trailerUrl(value) {
+  const url = textField(value, 'Link trailer', 500, true);
+  if (url && !/^https?:\/\/[^\s]+$/i.test(url)) {
+    throw invalid('Link trailer cần là đường dẫn HTTP(S) hợp lệ.');
+  }
+  return url;
+}
+
 export function saveMovie(body = {}, movieId) {
   const code = textField(body.code, 'Mã phim', 40);
   const title = textField(body.title, 'Tên phim', 200);
@@ -34,6 +42,7 @@ export function saveMovie(body = {}, movieId) {
   const releaseDate = calendarDate(body.releaseDate, 'Ngày khởi chiếu');
   const description = textField(body.description, 'Mô tả', 10000);
   const poster = posterUrl(body.posterUrl);
+  const trailer = trailerUrl(body.trailerUrl);
   return transaction(async connection => {
     if (!await one(connection, 'SELECT id FROM genres WHERE id = ?', [genreId])) {
       throw missing('Thể loại không tồn tại.');
@@ -51,16 +60,16 @@ export function saveMovie(body = {}, movieId) {
         throw conflict('MOVIE_RELEASE_TOO_LATE', 'Ngày khởi chiếu không được sau ngày đã xếp suất cho phim.');
       }
       await connection.execute(
-        'UPDATE movies SET code=?, title=?, genre_id=?, duration_minutes=?, release_date=?, description=?, poster_url=? WHERE id=?',
-        [code, title, genreId, duration, releaseDate, description, poster, movieId],
+        'UPDATE movies SET code=?, title=?, genre_id=?, duration_minutes=?, release_date=?, description=?, poster_url=?, trailer_url=? WHERE id=?',
+        [code, title, genreId, duration, releaseDate, description, poster, trailer, movieId],
       );
       if (String(current.genre_id) !== genreId) {
         await connection.execute('DELETE FROM movie_genres WHERE movie_id = ? AND genre_id = ?', [movieId, current.genre_id]);
       }
     } else {
       const [result] = await connection.execute(
-        'INSERT INTO movies (code,title,genre_id,duration_minutes,release_date,description,poster_url) VALUES (?,?,?,?,?,?,?)',
-        [code, title, genreId, duration, releaseDate, description, poster],
+        'INSERT INTO movies (code,title,genre_id,duration_minutes,release_date,description,poster_url,trailer_url) VALUES (?,?,?,?,?,?,?,?)',
+        [code, title, genreId, duration, releaseDate, description, poster, trailer],
       );
       movieId = String(result.insertId);
     }

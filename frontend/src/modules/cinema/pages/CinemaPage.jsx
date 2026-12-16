@@ -67,6 +67,7 @@ function Movies({ options }) {
       <label>Ngày khởi chiếu<input name="releaseDate" type="date" defaultValue={initial.releaseDate} required /></label>
     </div>
     <label>Đường dẫn poster<input name="posterUrl" defaultValue={initial.posterUrl ?? ''} maxLength={500} placeholder="/images/poster.jpg" /></label>
+    <label>Đường dẫn trailer<input name="trailerUrl" type="url" defaultValue={initial.trailerUrl ?? ''} maxLength={500} placeholder="https://..." /></label>
     <label>Mô tả<textarea name="description" defaultValue={initial.description} maxLength={10000} required /></label>
   </>;
   return (
