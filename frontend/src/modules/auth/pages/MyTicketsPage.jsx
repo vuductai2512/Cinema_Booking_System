@@ -1,4 +1,5 @@
 import { cinemaAddress } from '../../../shared/cinemaDisplay.js';
+import SeatExchange from '../../payment-ticket/components/SeatExchange.jsx';
 import Receipt from '../../payment-ticket/Receipt.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -224,6 +225,10 @@ Chưa thể tải lịch sử đặt vé. Vui lòng thử lại sau.
 
       <dialog
         ref={dialogRef}
+        onClose={() => {
+          requestId.current++;
+          setSelectedTicket(null);
+        }}
         aria-labelledby="ticket-title"
         className={styles.ticketDialog}
         onClick={(event) => {
@@ -287,6 +292,16 @@ Chưa thể tải lịch sử đặt vé. Vui lòng thử lại sau.
                     </dd>
                   </div>
                 </dl>
+                <SeatExchange
+                  ticket={selectedTicket}
+                  onChanged={(seats) => {
+                    const code = selectedTicket.bookingCode;
+                    setSelectedTicket(current => current?.bookingCode === code ? { ...current, seats } : current);
+                    setBookings(items => items.map(item => item.bookingCode === code
+                      ? { ...item, seats, seatCodes: seats.map(s => s.seatCode) }
+                      : item));
+                  }}
+                />
                 <Receipt ticket={selectedTicket} />
               </>
             )}

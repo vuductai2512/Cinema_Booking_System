@@ -1,4 +1,5 @@
 import { cinemaAddress } from '../../../shared/cinemaDisplay.js';
+import SeatExchange from '../components/SeatExchange.jsx';
 import Receipt, { methods } from '../Receipt.jsx';
 import Steps from '../../booking/components/Steps.jsx';
 import { useState, useRef, useEffect } from 'react';
@@ -154,6 +155,7 @@ export function Ticket({ staff = false, value }) {
             <small>Vé điện tử</small>
 
             <Info b={b} />
+            {!staff && <SeatExchange key={b.ticketCode} ticket={b} onChanged={reload} />}
             <Receipt ticket={b} />
             {b.checkedInAt ? (
               <p>Vé đã dùng lúc {date(b.checkedInAt)}</p>

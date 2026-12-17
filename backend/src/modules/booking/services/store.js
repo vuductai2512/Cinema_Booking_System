@@ -43,16 +43,16 @@ export function key(req) {
   check(k && /^[!-~]{1,128}$/.test(k), 'Thiếu khóa yêu cầu.', 400, 'INVALID_KEY');
   return k;
 }
+const validId = (x) =>
+  typeof x === 'string' && /^[1-9]\d{0,19}$/.test(x) && BigInt(x) <= 18446744073709551615n;
 export function selection(body) {
   const { showtimeId, seatIds } = body || {};
-  const valid = (x) =>
-    typeof x === 'string' && /^[1-9]\d{0,19}$/.test(x) && BigInt(x) <= 18446744073709551615n;
   check(
-    valid(showtimeId) &&
+    validId(showtimeId) &&
       Array.isArray(seatIds) &&
       seatIds.length > 0 &&
       seatIds.length < 65535 &&
-      seatIds.every(valid) &&
+      seatIds.every(validId) &&
       new Set(seatIds).size === seatIds.length,
     'Suất hoặc ghế không hợp lệ.',
     400,
@@ -210,6 +210,58 @@ export async function hold(user, body, k) {
   });
   return detail(code, user);
 }
+export async function changeSeat(user, code, body) {
+  const { fromSeatId, toSeatId } = body ?? {};
+  check(validId(fromSeatId) && validId(toSeatId) && fromSeatId !== toSeatId,
+    'Hãy chọn hai ghế khác nhau.', 400, 'INVALID_INPUT');
+
+  const [order] = await sql(pool,
+    'SELECT id, showtime_id FROM bookings WHERE booking_code=? AND user_id=?',
+    [code, user]);
+  check(order, 'Không tìm thấy đơn.', 404, 'NOT_FOUND');
+
+  return mutate(order.showtime_id, async (db) => {
+    // Lock the ticket too: staff check-in may run concurrently.
+    const [ticket] = await sql(db, `
+      SELECT t.checked_in_at FROM bookings b JOIN tickets t ON t.booking_id=b.id
+      WHERE b.id=? AND b.user_id=? AND b.showtime_id=? AND b.status='CONFIRMED'
+      FOR UPDATE`, [order.id, user, order.showtime_id]);
+    check(ticket, 'Chỉ có thể đổi ghế cho vé đã thanh toán.');
+    check(!ticket.checked_in_at, 'Vé đã được soát, không thể đổi ghế.');
+
+    const seats = await sql(db, `
+      SELECT id, seat_id, status, booking_id, seat_type_snapshot, seat_code_snapshot
+      FROM showtime_seats WHERE showtime_id=? AND seat_id IN (?,?)
+      ORDER BY id FOR UPDATE`, [order.showtime_id, fromSeatId, toSeatId]);
+    const from = seats.find(s => s.seat_id === fromSeatId);
+    const to = seats.find(s => s.seat_id === toSeatId);
+    check(from?.status === 'BOOKED' && from.booking_id === order.id,
+      'Ghế cũ không còn thuộc vé này. Vui lòng mở lại vé.');
+    check(to && to.seat_type_snapshot === from.seat_type_snapshot,
+      'Ghế mới phải cùng loại và cùng suất chiếu.', 400, 'INVALID_SEATS');
+    check(to.status === 'AVAILABLE', 'Ghế mới đã có người giữ hoặc đặt. Vui lòng chọn ghế khác.',
+      409, 'SEAT_UNAVAILABLE');
+
+    const claimed = await sql(db, `
+      UPDATE showtime_seats SET status='BOOKED', booking_id=?
+      WHERE id=? AND status='AVAILABLE'`, [order.id, to.id]);
+    check(claimed.affectedRows === 1, 'Ghế mới không còn trống.');
+    const freed = await sql(db, `
+      UPDATE showtime_seats SET status='AVAILABLE', booking_id=NULL
+      WHERE id=? AND status='BOOKED' AND booking_id=?`, [from.id, order.id]);
+    check(freed.affectedRows === 1, 'Ghế cũ không còn thuộc vé này.');
+
+    // Keep the original unit price, including any discount paid at checkout.
+    const changed = await sql(db, `
+      UPDATE booking_items i JOIN showtimes st ON st.id=i.showtime_id
+      SET i.showtime_seat_id=?, i.seat_code_snapshot=?
+      WHERE i.booking_id=? AND i.showtime_seat_id=? AND st.start_time>UTC_TIMESTAMP()`,
+      [to.id, to.seat_code_snapshot, order.id, from.id]);
+    check(changed.affectedRows === 1, 'Suất chiếu đã bắt đầu hoặc vé đã thay đổi.');
+    return { seats: (await detail(code, user, db)).seats };
+  });
+}
+
 export function startExpiryWorker() {
   let busy = false;
   const timer = setInterval(async () => {

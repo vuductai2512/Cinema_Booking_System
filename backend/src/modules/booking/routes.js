@@ -9,6 +9,7 @@ import {
   showFields,
   joins,
   hold,
+  changeSeat,
   key,
   mutate,
   release,
@@ -83,5 +84,9 @@ router.post(
       return { status: 'CANCELLED' };
     });
   }),
+);
+router.post(
+  '/me/bookings/:code/change-seat',
+  endpoint('CUSTOMER', (req, user) => changeSeat(user, req.params.code, req.body)),
 );
 export default router;

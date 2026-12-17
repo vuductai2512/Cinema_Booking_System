@@ -111,7 +111,7 @@ for (const staff of [true, false]) {
     endpoint(role, async (req, user) => {
       const [ticket] = await sql(
         pool,
-        `SELECT b.id,b.booking_code bookingCode,t.issued_at issuedAt,p.payment_method paymentMethod,b.total_amount totalAmount,u.full_name customerName,t.ticket_code ticketCode,t.cinema_name_snapshot cinemaName,t.cinema_address_snapshot cinemaAddress,t.room_code_snapshot roomCode,t.checked_in_at checkedInAt,m.title movieTitle,st.start_time startTime
+        `SELECT b.id,b.showtime_id showtimeId,b.booking_code bookingCode,t.issued_at issuedAt,p.payment_method paymentMethod,b.total_amount totalAmount,u.full_name customerName,t.ticket_code ticketCode,t.cinema_name_snapshot cinemaName,t.cinema_address_snapshot cinemaAddress,t.room_code_snapshot roomCode,t.checked_in_at checkedInAt,m.title movieTitle,st.start_time startTime
  FROM tickets t JOIN bookings b ON b.id=t.booking_id JOIN users u ON u.id=b.user_id JOIN showtimes st ON st.id=b.showtime_id JOIN movies m ON m.id=st.movie_id
  LEFT JOIN payments p ON p.booking_id=b.id AND p.status='SUCCESS'
  WHERE t.ticket_code=? AND b.status='CONFIRMED' ${staff ? '' : 'AND b.user_id=?'}`,
@@ -120,7 +120,9 @@ for (const staff of [true, false]) {
       check(ticket, 'Không tìm thấy vé.', 404, 'NOT_FOUND');
       ticket.seats = await sql(
         pool,
-        'SELECT seat_code_snapshot seatCode,unit_price price FROM booking_items WHERE booking_id=? ORDER BY id',
+        `SELECT s.seat_id seatId, i.seat_code_snapshot seatCode, i.seat_type_snapshot seatType, i.unit_price price
+         FROM booking_items i JOIN showtime_seats s ON s.id=i.showtime_seat_id
+         WHERE i.booking_id=? ORDER BY i.id`,
         [ticket.id],
       );
       return ticket;
